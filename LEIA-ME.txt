@@ -5,3 +5,8 @@ Arquivos:
   config.js            -> UNICO arquivo que voce edita: URL e chave "anon" do seu projeto Supabase
   supabase-setup.sql   -> cole no SQL Editor do Supabase (cria as tabelas e as regras de seguranca)
   Esta pasta e a que vai para o GitHub. Nunca suba arquivos .json de backup para o repositorio.
+
+=== ATUALIZAÇÃO (v2) ===
+1. No GitHub: Add file > Upload files, envie TUDO desta pasta (menos o config.js, que já está preenchido no repositório) e faça Commit.
+2. No Supabase > SQL Editor, rode o conteúdo de supabase-patch.sql (corrige o erro de sincronização).
+3. No app: Backup e segurança > "Último erro de sincronização" mostra o motivo, se ainda houver erro.

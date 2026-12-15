@@ -90,13 +90,7 @@
 
       <!-- ===== VISÃO GERAL ===== -->
       <div id="tab-overview" class="tab space-y-6">
-        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-          <div class="bg-navy-900 dark:bg-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 relative overflow-hidden min-w-0">
-            <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-500/10 blur-xl"></div>
-            <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Saldo do mês</span><div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i data-lucide="landmark" class="w-4 h-4"></i></div></div>
-            <div class="text-2xl sm:text-3xl font-bold tracking-tight sensitive-value" id="kpi-balance">R$ 0,00</div>
-            <div class="mt-3 text-xs text-slate-400" id="kpi-balance-sub"></div>
-          </div>
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div class="card">
             <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Entradas no mês</span><div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></div></div>
             <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="kpi-income">R$ 0,00</div>
@@ -106,27 +100,6 @@
             <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Saídas no mês</span><div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></div></div>
             <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="kpi-expense">R$ 0,00</div>
             <div class="mt-3 text-xs" id="kpi-expense-delta"></div>
-          </div>
-          <div class="card">
-            <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Taxa de poupança</span><div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center"><i data-lucide="piggy-bank" class="w-4 h-4"></i></div></div>
-            <div class="flex items-baseline gap-2"><span class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="kpi-savings-rate">—</span><span class="text-xs font-medium text-slate-400 sensitive-value" id="kpi-savings-amount"></span></div>
-            <div class="mt-3 text-xs text-slate-500 dark:text-slate-400" id="kpi-savings-sub"></div>
-          </div>
-        </section>
-
-        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div class="lg:col-span-2 card flex flex-col">
-            <div class="mb-4">
-              <h2 class="text-base font-bold text-slate-900 dark:text-white">Saldo dia a dia e projeção</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="verdict"></p>
-              <div class="flex items-center gap-4 text-xs font-medium mt-2 text-slate-600 dark:text-slate-300"><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-800 dark:bg-slate-200"></span>Saldo</span><span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Projeção até o fim do mês</span></div>
-            </div>
-            <div class="relative flex-1 min-h-[250px] w-full"><canvas id="dailyChart"></canvas></div>
-          </div>
-          <div class="card flex flex-col">
-            <div class="mb-4"><h2 class="text-base font-bold text-slate-900 dark:text-white">Despesas por categoria</h2><p class="text-xs text-slate-500 dark:text-slate-400">Distribuição dos gastos do mês</p></div>
-            <div class="relative h-48 w-full flex items-center justify-center"><canvas id="categoryChart"></canvas></div>
-            <div id="category-legend" class="mt-4 space-y-2 text-xs"></div>
           </div>
         </section>
 
@@ -139,6 +112,14 @@
             <div class="relative flex-1 min-h-[250px] w-full"><canvas id="cashflowChart"></canvas></div>
           </div>
           <div class="card flex flex-col">
+            <div class="mb-4"><h2 class="text-base font-bold text-slate-900 dark:text-white">Despesas por categoria</h2><p class="text-xs text-slate-500 dark:text-slate-400">Distribuição dos gastos do mês</p></div>
+            <div class="relative h-48 w-full flex items-center justify-center"><canvas id="categoryChart"></canvas></div>
+            <div id="category-legend" class="mt-4 space-y-2 text-xs"></div>
+          </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="card flex flex-col">
             <div class="flex items-center justify-between mb-4">
               <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Contas a pagar</h2><p class="text-xs text-slate-500 dark:text-slate-400">Marque para confirmar o pagamento</p></div>
               <span id="pending-bills-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full"></span>
@@ -146,9 +127,6 @@
             <div id="bills-list" class="space-y-2.5 flex-1 overflow-y-auto max-h-80 pr-1"></div>
             <button data-onclick="switchTab('payments')" class="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white text-left">Ver todos os pagamentos →</button>
           </div>
-        </section>
-
-        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="card flex flex-col">
             <div class="flex items-center justify-between mb-4">
               <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Carteira de investimentos</h2><p class="text-xs text-slate-500 dark:text-slate-400">Alocação e rentabilidade acumulada</p></div>
@@ -261,14 +239,13 @@
 
       <!-- ===== INVESTIMENTOS ===== -->
       <div id="tab-investments" class="tab hidden space-y-6">
-        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
           <div class="bg-navy-900 dark:bg-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 relative overflow-hidden">
             <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-500/10 blur-xl"></div>
             <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Patrimônio investido</span><div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i data-lucide="briefcase" class="w-4 h-4"></i></div></div>
             <div class="text-2xl sm:text-3xl font-bold tracking-tight sensitive-value" id="inv-kpi-total">R$ 0,00</div>
             <div class="mt-3 text-xs text-emerald-400 font-medium sensitive-value" id="inv-kpi-applied"></div>
           </div>
-          <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Rentabilidade acumulada</span><div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold tracking-tight sensitive-value" id="inv-kpi-profit">R$ 0,00</div><div class="mt-3 text-xs" id="inv-kpi-profit-pct"></div></div>
           <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aportes no mês</span><div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center"><i data-lucide="coins" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="inv-kpi-month">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400" id="inv-kpi-month-sub"></div></div>
           <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Investimentos</span><div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center"><i data-lucide="layers" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="inv-kpi-count">0</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400 truncate" id="inv-kpi-top"></div></div>
         </section>
@@ -283,12 +260,34 @@
             <h2 class="text-base font-bold text-slate-900 dark:text-white">Novo investimento</h2><p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Cadastre o ativo e quanto já aplicou. Depois, registre os aportes mês a mês em cada card.</p>
             <form id="fi" autocomplete="off" class="grid grid-cols-2 gap-3">
               <div class="col-span-2 sm:col-span-1"><label class="lbl" for="iN">Ativo</label><input id="iN" class="inp" placeholder="Ex.: Tesouro Selic" required></div>
-              <div class="col-span-2 sm:col-span-1"><label class="lbl" for="iK">Tipo</label><select id="iK" class="inp"><option>Renda fixa</option><option>Ações</option><option>FIIs</option><option>Cripto</option><option>Previdência privada</option><option>Outros</option></select></div>
+              <div class="col-span-2 sm:col-span-1"><label class="lbl" for="iK">Tipo</label><select id="iK" class="inp"><option>Renda fixa</option><option>Ações</option><option>FIIs</option><option>Cripto</option><option>Previdência privada</option><option>Consórcio</option><option>Outros</option></select></div>
               <div><label class="lbl" for="iA">Valor investido</label><input id="iA" class="inp" inputmode="decimal" placeholder="0,00" required></div>
               <div><label class="lbl" for="iC">Valor atual (opcional)</label><input id="iC" class="inp" inputmode="decimal" placeholder="0,00"></div>
               <div class="col-span-2"><button type="submit" class="btn">Adicionar investimento</button></div>
             </form>
           </div>
+        </section>
+
+                <section class="card" id="proj-card">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Projeção do patrimônio</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Escolha o período e veja quanto você teria com os aportes e o rendimento que informar.</p>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="col-span-2 md:col-span-1"><label class="lbl" for="pj-sel">Investimento</label><select id="pj-sel" class="inp" data-onchange="projChange()"></select></div>
+            <div><label class="lbl" for="pj-m">Período (meses)</label><input id="pj-m" class="inp" inputmode="numeric" data-oninput="projChange()"></div>
+            <div><label class="lbl" for="pj-a">Aporte mensal (R$)</label><input id="pj-a" class="inp" inputmode="decimal" data-oninput="projChange()"></div>
+            <div class="col-span-2 md:col-span-1"><label class="lbl" for="pj-r">Rendimento (% ao mês)</label><input id="pj-r" class="inp" inputmode="decimal" data-oninput="projChange()"></div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-3 mb-4">
+            <button type="button" class="chip" data-act="proj-set" data-id="6">6 meses</button>
+            <button type="button" class="chip" data-act="proj-set" data-id="12">1 ano</button>
+            <button type="button" class="chip" data-act="proj-set" data-id="24">2 anos</button>
+            <button type="button" class="chip" data-act="proj-set" data-id="60">5 anos</button>
+            <button type="button" class="chip" data-act="proj-set" data-id="120">10 anos</button>
+          </div>
+          <div class="relative h-64 w-full"><canvas id="projChart"></canvas></div>
+          <p id="pj-sum" class="text-sm mt-4 text-slate-700 dark:text-slate-200"></p>
+          <p id="pj-hint" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">É uma estimativa com juros compostos, calculada com os valores acima. Não é garantia de resultado.</p>
         </section>
 
         <section>
@@ -303,7 +302,7 @@
           <div class="bg-navy-900 dark:bg-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 relative overflow-hidden"><div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-rose-500/10 blur-xl"></div><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Saldo devedor total</span><div class="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center"><i data-lucide="file-warning" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold tracking-tight sensitive-value" id="debt-kpi-total">R$ 0,00</div><div class="mt-3 text-xs text-rose-400 font-medium" id="debt-kpi-count"></div></div>
           <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Comprometimento mensal</span><div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center"><i data-lucide="calendar-clock" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="debt-kpi-monthly">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400"><span class="inline-flex font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-md mr-1" id="debt-kpi-income-pct">0% da renda</span>soma das parcelas</div></div>
           <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Dívidas Serasa</span><div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="shield-alert" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="debt-kpi-serasa">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400"><span id="debt-kpi-serasa-sub">—</span></div></div>
-          <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Parcelamento pessoal</span><div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="debt-kpi-pessoal">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400 truncate" id="debt-kpi-pessoal-sub">—</div></div>
+          <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Dívidas a terceiros</span><div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="debt-kpi-terc">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400 truncate" id="debt-kpi-terc-sub">—</div></div>
         </section>
         <section class="card !p-0 overflow-hidden">
           <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -311,7 +310,7 @@
             <button data-onclick="openDebtModal()" class="btn"><i data-lucide="plus" class="w-4 h-4"></i>Nova dívida</button>
           </div>
           <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
-            <thead><tr class="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30"><th class="th">Dívida / credor</th><th class="th hide-sm">Tipo</th><th class="th text-right hide-sm">Juros</th><th class="th">Progresso</th><th class="th text-right">Parcela / venc.</th><th class="th text-right">Saldo devedor</th><th class="th text-center">Ações</th></tr></thead>
+            <thead><tr class="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30"><th class="th">Dívida / credor</th><th class="th">Progresso</th><th class="th text-right">Parcela</th><th class="th text-right">Saldo devedor</th><th class="th text-center">Ações</th></tr></thead>
             <tbody id="debts-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
           </table></div>
         </section>
@@ -349,6 +348,7 @@
     <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0"><h3 class="text-base font-bold text-slate-900 dark:text-white">Backup e segurança</h3><button data-onclick="closeM('backup-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button></div>
     <div class="p-6 space-y-5 overflow-y-auto">
       <p id="bk-mode" class="text-xs text-slate-500 dark:text-slate-400"></p>
+      <p id="bk-err" class="text-xs text-rose-600 break-words"></p>
       <div>
         <h4 class="text-sm font-bold mb-2">Arquivo de backup</h4>
         <div class="flex flex-wrap gap-2"><button type="button" data-onclick="exportBackup()" class="btn">Exportar .json</button><label class="btn2 cursor-pointer">Importar .json<input id="bk-file" type="file" accept="application/json,.json" class="sr-only"></label></div>
@@ -364,13 +364,14 @@
 <button id="chat-fab" data-onclick="toggleChat(true)" class="fixed bottom-5 right-4 z-40 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold pl-4 pr-5 py-3 rounded-full shadow-lg shadow-emerald-600/30 transition active:scale-95" aria-label="Abrir chat de lançamentos"><i data-lucide="message-circle" class="w-5 h-5"></i>Lançar por chat</button>
 <aside id="chat" class="hidden fixed z-40 bottom-0 right-0 left-0 sm:left-auto sm:bottom-5 sm:right-4 sm:w-[390px] h-[78dvh] sm:h-[560px] sm:max-h-[calc(100vh-7rem)] flex-col bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden" aria-label="Chat de lançamentos">
   <header class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200/80 dark:border-slate-800">
-    <div><b class="block text-sm text-slate-900 dark:text-white">Lançar por conversa</b><span class="text-xs text-slate-500 dark:text-slate-400">Escreva como falaria: “gastei 45 no mercado”</span></div>
+    <div><b class="block text-sm text-slate-900 dark:text-white">Lançar por conversa</b><span class="text-xs text-slate-500 dark:text-slate-400">Toque num atalho ou escreva como falaria</span></div>
     <button data-onclick="toggleChat(false)" class="btn2 !py-1.5 !px-3 text-xs" aria-label="Minimizar chat">Minimizar</button>
   </header>
   <div id="log" class="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-2" aria-live="polite"></div>
-  <div id="chips" class="flex flex-wrap gap-1.5 px-4 pb-2"></div>
+  <div id="cmenu" class="flex gap-1.5 overflow-x-auto px-4 pt-2 pb-2 border-t border-slate-100 dark:border-slate-800" aria-label="Atalhos por área"></div>
+  <div id="chips" class="flex flex-wrap gap-1.5 px-4 pb-2 max-h-28 overflow-y-auto"></div>
   <form id="f" autocomplete="off" class="flex gap-2 px-4 py-3 border-t border-slate-200/80 dark:border-slate-800">
-    <input id="q" class="inp" style="font-size:16px" placeholder="gastei 30 de uber ontem" aria-label="Mensagem">
+    <input id="q" class="inp" style="font-size:16px" placeholder="gastei 30 de uber ontem" aria-label="Mensagem" enterkeyhint="send" autocapitalize="off" autocomplete="off">
     <button type="submit" class="btn">Enviar</button>
   </form>
 </aside>
@@ -426,21 +427,13 @@
         <div><label class="lbl" for="debt-creditor">Credor</label><input type="text" id="debt-creditor" required placeholder="Ex.: Banco, João..." class="inp"></div>
       </div>
       <div class="grid grid-cols-3 gap-3">
-        <div><label class="lbl" for="debt-type">Tipo</label><select id="debt-type" class="inp" data-onchange="debtTypeUi()"><option>Serasa</option><option>Parcelamento pessoal</option><option>Empréstimo</option><option>Financiamento</option><option>Cartão Parcelado</option><option>Consignado</option><option>Pessoa física</option><option>Outros</option></select></div>
-        <div><label class="lbl" for="debt-rate">Juros (% a.m.)</label><input type="text" inputmode="decimal" id="debt-rate" placeholder="0" class="inp"></div>
-        <div><label class="lbl" for="debt-due-day">Dia venc.</label><input type="text" inputmode="numeric" id="debt-due-day" placeholder="15" class="inp"></div>
+        <div><label class="lbl" for="debt-total-inst">Parcelas</label><input type="text" inputmode="numeric" id="debt-total-inst" placeholder="0" class="inp" data-oninput="debtCalc()"></div>
+        <div><label class="lbl" for="debt-paid-inst">Já pagas</label><input type="text" inputmode="numeric" id="debt-paid-inst" placeholder="0" class="inp" data-oninput="debtCalc()"></div>
+        <div><label class="lbl" for="debt-monthly-amount">Valor da parcela</label><input type="text" inputmode="decimal" id="debt-monthly-amount" placeholder="0,00" class="inp" data-oninput="debtCalc()"></div>
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="lbl" for="debt-original">Valor total (R$)</label><input type="text" inputmode="decimal" id="debt-original" required placeholder="0,00" class="inp"></div>
-        <div><label class="lbl" for="debt-balance">Saldo devedor atual (R$)</label><input type="text" inputmode="decimal" id="debt-balance" placeholder="igual ao total" class="inp"></div>
-      </div>
-      <div class="grid grid-cols-3 gap-3">
-        <div><label class="lbl" for="debt-total-inst">Parcelas</label><input type="text" inputmode="numeric" id="debt-total-inst" placeholder="0" class="inp"></div>
-        <div><label class="lbl" for="debt-paid-inst">Já pagas</label><input type="text" inputmode="numeric" id="debt-paid-inst" placeholder="0" class="inp"></div>
-        <div><label class="lbl" for="debt-monthly-amount">Parcela (R$)</label><input type="text" inputmode="decimal" id="debt-monthly-amount" placeholder="0,00" class="inp"></div>
-      </div>
-      <label id="debt-neg-wrap" class="hidden items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" id="debt-neg" class="ck"> Dívida negativada (nome sujo)</label>
-      <p class="text-xs text-slate-500 dark:text-slate-400">Sem parcelas fixas? Deixe parcelas e valor da parcela em branco e registre os pagamentos em “Amortizar”.</p>
+      <div><label class="lbl" for="debt-original">Valor total (R$) <span class="font-normal text-slate-400">— só se não tiver parcelas fixas</span></label><input type="text" inputmode="decimal" id="debt-original" placeholder="0,00" class="inp" data-oninput="debtCalc()"></div>
+      <div id="debt-calc" class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 p-3.5 text-sm text-slate-600 dark:text-slate-300">Informe as parcelas e o valor para calcular o saldo devedor.</div>
+      <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" id="debt-neg" class="ck"> Dívida do Serasa (negativada)</label>
       <div class="pt-1 flex items-center justify-end gap-2"><button type="button" data-onclick="closeM('debt-modal')" class="btn2">Cancelar</button><button type="submit" class="btn">Salvar dívida</button></div>
     </form>
   </div>
