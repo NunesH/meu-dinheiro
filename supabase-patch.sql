@@ -7,3 +7,8 @@ grant select, insert, update on public.ledger_blocks to authenticated;
 grant select on public.ledger_history to authenticated;
 revoke all on public.ledger_blocks from anon;
 revoke all on public.ledger_history from anon;
+
+-- v3: libera o bloco "settings" (salário automático)
+alter table public.ledger_blocks drop constraint if exists ledger_blocks_name_check;
+alter table public.ledger_blocks add constraint ledger_blocks_name_check
+  check (name in ('tx','fixed','bills','invest','debts','goals','settings'));

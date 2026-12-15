@@ -6,7 +6,7 @@
 -- 1) Um registro por "bloco" de dados (tx, fixed, bills, invest, debts, goals)
 create table if not exists public.ledger_blocks (
   user_id    uuid        not null default auth.uid() references auth.users(id) on delete cascade,
-  name       text        not null check (name in ('tx','fixed','bills','invest','debts','goals')),
+  name       text        not null check (name in ('tx','fixed','bills','invest','debts','goals','settings')),
   data       jsonb       not null default '[]'::jsonb,
   rev        integer     not null default 1,
   updated_at timestamptz not null default now(),
