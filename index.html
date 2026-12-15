@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B1120">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu dinheiro">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Meu dinheiro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-navy-950 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500/20">
+
+<div id="toast-container" class="fixed bottom-24 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+<div id="sidebar-backdrop" data-onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+<div class="min-h-screen flex overflow-x-hidden">
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-40 w-64 bg-navy-900 text-slate-300 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out border-r border-slate-800/80 shrink-0">
+    <div>
+      <div class="h-16 flex items-center justify-between px-6 border-b border-slate-800/80">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20"><i data-lucide="wallet" class="w-5 h-5"></i></div>
+          <div><span class="font-bold text-white tracking-tight text-lg">Meu<span class="text-emerald-400">Dinheiro</span></span><span class="block text-[10px] text-slate-400 -mt-1">Gestão diária</span></div>
+        </div>
+        <button data-onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-lg" aria-label="Fechar menu"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="p-4 space-y-1">
+        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">Menu principal</p>
+        <button data-onclick="switchTab('overview')" id="nav-overview" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>Visão Geral</button>
+        <button data-onclick="switchTab('payments')" id="nav-payments" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Pagamentos</span><span id="nav-badge" class="hidden ml-auto text-[11px] font-bold bg-rose-500 text-white px-2 py-0.5 rounded-full"></span></button>
+        <button data-onclick="switchTab('investments')" id="nav-investments" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="trending-up" class="w-4 h-4"></i>Investimentos</button>
+        <button data-onclick="switchTab('debts')" id="nav-debts" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="file-warning" class="w-4 h-4"></i>Dívidas</button>
+        <button data-onclick="switchTab('goals')" id="nav-goals" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="target" class="w-4 h-4"></i>Metas</button>
+        <button data-onclick="openBackup()" id="nav-backup" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="shield-check" class="w-4 h-4"></i>Backup e segurança</button>
+      </nav>
+      <div class="px-4 mt-4">
+        <div class="p-4 rounded-2xl bg-slate-800/60 border border-slate-700/60">
+          <div class="flex items-center justify-between mb-2"><span class="text-xs font-medium text-slate-400">Saúde financeira</span><span id="health-badge" class="text-xs font-bold px-2 py-0.5 rounded-full">—</span></div>
+          <p id="health-text" class="text-xs text-slate-300 leading-relaxed"></p>
+          <div class="w-full bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden"><div id="health-bar" class="bg-gradient-to-r from-emerald-400 to-teal-500 h-full rounded-full transition-all duration-500" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="p-4 border-t border-slate-800/80">
+      <div class="flex items-center gap-3 p-2 rounded-xl">
+        <div class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold ring-2 ring-emerald-500/40">H</div>
+        <div class="flex-1 min-w-0"><p class="text-sm font-semibold text-white truncate">Henrique</p><p id="sync-state" class="text-xs text-slate-400 truncate">Somente neste aparelho</p></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ÁREA PRINCIPAL -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="sticky top-0 z-20 h-16 bg-white/85 dark:bg-navy-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button data-onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Abrir menu"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        <div class="min-w-0">
+          <h1 id="page-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight truncate">Visão Geral</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block" id="current-date-label"></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="period-wrap" class="relative hidden md:block">
+          <select id="period-selector" data-onchange="changePeriod(this.value)" aria-label="Mês de análise" class="appearance-none bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium rounded-xl pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 cursor-pointer"></select>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+        <button id="privacy-btn" data-onclick="togglePrivacy()" title="Ocultar/mostrar valores" aria-label="Ocultar valores" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition"><i id="privacy-icon" data-lucide="eye" class="w-4 h-4"></i></button>
+        <button id="theme-btn" data-onclick="toggleTheme()" title="Alternar tema" aria-label="Alternar tema" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition"><i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i></button>
+        <button data-onclick="openTxModal()" class="btn"><i data-lucide="plus" class="w-4 h-4"></i><span class="hidden sm:inline">Novo lançamento</span><span class="sm:hidden">Novo</span></button>
+      </div>
+    </header>
+
+    <!-- Aviso de pagamentos pendentes -->
+    <div id="abar" role="alert" class="hidden sticky top-16 z-10 bg-rose-50 dark:bg-rose-500/10 border-b border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 px-4 sm:px-6 lg:px-8 py-2.5 text-sm flex items-center justify-between gap-3">
+      <span class="flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i><span id="atxt"></span></span>
+      <button id="abtn" data-onclick="openDue()" class="shrink-0 text-xs font-semibold bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-500/40 px-3 py-1.5 rounded-full">Ver pendências</button>
+    </div>
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6 pb-28">
+
+      <!-- ===== VISÃO GERAL ===== -->
+      <div id="tab-overview" class="tab space-y-6">
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <div class="card">
+            <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Entradas no mês</span><div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></div></div>
+            <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="kpi-income">R$ 0,00</div>
+            <div class="mt-3 text-xs" id="kpi-income-delta"></div>
+          </div>
+          <div class="card">
+            <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Saídas no mês</span><div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></div></div>
+            <div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="kpi-expense">R$ 0,00</div>
+            <div class="mt-3 text-xs" id="kpi-expense-delta"></div>
+          </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 card flex flex-col">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Fluxo de caixa semestral</h2><p class="text-xs text-slate-500 dark:text-slate-400">Entradas e saídas dos últimos 6 meses</p></div>
+              <div class="flex items-center gap-4 text-xs font-medium"><span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Entradas</span><span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Saídas</span></div>
+            </div>
+            <div class="relative flex-1 min-h-[250px] w-full"><canvas id="cashflowChart"></canvas></div>
+          </div>
+          <div class="card flex flex-col">
+            <div class="mb-4"><h2 class="text-base font-bold text-slate-900 dark:text-white">Despesas por categoria</h2><p class="text-xs text-slate-500 dark:text-slate-400">Distribuição dos gastos do mês</p></div>
+            <div class="relative h-48 w-full flex items-center justify-center"><canvas id="categoryChart"></canvas></div>
+            <div id="category-legend" class="mt-4 space-y-2 text-xs"></div>
+          </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="card flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Contas a pagar</h2><p class="text-xs text-slate-500 dark:text-slate-400">Marque para confirmar o pagamento</p></div>
+              <span id="pending-bills-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full"></span>
+            </div>
+            <div id="bills-list" class="space-y-2.5 flex-1 overflow-y-auto max-h-80 pr-1"></div>
+            <button data-onclick="switchTab('payments')" class="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white text-left">Ver todos os pagamentos →</button>
+          </div>
+          <div class="card flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Carteira de investimentos</h2><p class="text-xs text-slate-500 dark:text-slate-400">Alocação e rentabilidade acumulada</p></div>
+              <div class="flex items-center gap-2"><button data-onclick="openAporteModal()" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-0.5"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Aportar</button><span class="text-slate-300 dark:text-slate-700">|</span><button data-onclick="switchTab('investments')" class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white">Detalhes</button></div>
+            </div>
+            <div id="investments-summary-list" class="space-y-3.5 flex-1 overflow-y-auto max-h-80 pr-1"></div>
+          </div>
+          <div class="card flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Dívidas e parcelamentos</h2><p class="text-xs text-slate-500 dark:text-slate-400">Saldo devedor e evolução de quitação</p></div>
+              <div class="flex items-center gap-2"><button data-onclick="openDebtModal()" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-0.5"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Nova</button><span class="text-slate-300 dark:text-slate-700">|</span><button data-onclick="switchTab('debts')" class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white">Ver todas</button></div>
+            </div>
+            <div id="debts-summary-list" class="space-y-3 flex-1 overflow-y-auto max-h-80 pr-1"></div>
+          </div>
+        </section>
+
+        <section class="card !p-0 overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Lançamentos recentes</h2><p class="text-xs text-slate-500 dark:text-slate-400">Últimas movimentações registradas</p></div>
+            <button data-onclick="switchTab('payments')" class="btn2">Ver histórico</button>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><tbody id="recent-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody></table></div>
+        </section>
+      </div>
+
+      <!-- ===== PAGAMENTOS ===== -->
+      <div id="tab-payments" class="tab hidden space-y-6">
+        <section class="card !p-0 overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Pagamentos do mês</h2><p class="text-xs text-slate-500 dark:text-slate-400" id="pagsum"></p></div>
+            <div class="mnav"><button class="ar" id="pprev" aria-label="Mês anterior">‹</button><b id="pkt"></b><button class="ar" id="pnext" aria-label="Próximo mês">›</button><button id="ptoday" class="btn2 !py-1.5">Mês atual</button></div>
+          </div>
+          <div class="px-5 sm:px-6 pt-4"><div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div id="pagbar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30"><th class="th w-12">Pago</th><th class="th">Conta</th><th class="th hide-sm">Vencimento</th><th class="th">Situação</th><th class="th text-right">Valor</th><th class="th w-10"></th></tr></thead>
+              <tbody id="pay-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+            </table>
+          </div>
+          <div class="p-5 sm:p-6 border-t border-slate-200/80 dark:border-slate-800">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1">Conta avulsa ou parcelada</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Com parcelas, o portal cria uma conta por mês a partir do mês escolhido.</p>
+            <form id="fb2" autocomplete="off" class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+              <input id="bN" class="inp col-span-2" placeholder="Nome (ex.: Cartão, IPVA)" required aria-label="Nome da conta">
+              <input id="bV" class="inp" inputmode="decimal" placeholder="Valor (da parcela)" required aria-label="Valor">
+              <input id="bM" class="inp" type="month" aria-label="Mês do primeiro vencimento">
+              <input id="bD" class="inp" inputmode="numeric" placeholder="Dia" aria-label="Dia do vencimento">
+              <input id="bP" class="inp" inputmode="numeric" placeholder="Parcelas" aria-label="Número de parcelas">
+              <button type="submit" class="btn col-span-2 sm:col-span-6 sm:justify-self-start">Adicionar conta</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="card !p-0 overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Controle mensal</h2><p class="text-xs text-slate-500 dark:text-slate-400" id="mensum"></p></div>
+            <div class="mnav"><button class="ar" id="yprev" aria-label="Ano anterior">‹</button><b id="ylab"></b><button class="ar" id="ynext" aria-label="Próximo ano">›</button><button id="ytoday" class="btn2 !py-1.5">Ano atual</button></div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse mt">
+              <thead><tr class="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30"><th class="th">Mês</th><th class="th text-right">Entradas</th><th class="th text-right">Saídas</th><th class="th text-right">A pagar</th><th class="th text-right">Saldo previsto</th></tr></thead>
+              <tbody id="mtb" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+              <tfoot id="mtf" class="text-sm font-semibold border-t border-slate-200 dark:border-slate-700"></tfoot>
+            </table>
+          </div>
+          <p class="px-5 sm:px-6 py-3 text-xs text-slate-500 dark:text-slate-400">Toque num mês para ver e confirmar os pagamentos dele. “A pagar” soma as contas ainda não confirmadas. Saldo previsto = entradas − saídas − a pagar.</p>
+        </section>
+
+        <section class="card !p-0 overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800"><h2 class="text-base font-bold text-slate-900 dark:text-white">Gastos fixos do mês</h2><p class="text-xs text-slate-500 dark:text-slate-400" id="fnote">Contas que se repetem todo mês. Elas aparecem na lista de pagamentos de cada mês.</p></div>
+          <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="flex flex-col items-center">
+              <div class="relative h-52 w-full max-w-[260px]"><canvas id="fixedChart"></canvas></div>
+              <div id="fixed-legend" class="mt-4 space-y-1.5 text-xs w-full max-w-[260px]"></div>
+            </div>
+            <div class="lg:col-span-2 min-w-0">
+              <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-sm">
+                <thead><tr class="border-b border-slate-200/80 dark:border-slate-800"><th class="th !px-0">Gasto</th><th class="th hide-sm">Categoria</th><th class="th">Vence</th><th class="th text-right">Valor</th><th class="th w-10"></th></tr></thead>
+                <tbody id="fb" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                <tfoot><tr class="border-t border-slate-200 dark:border-slate-700 font-semibold"><td class="py-3" colspan="3">Total fixo por mês</td><td class="py-3 text-right sensitive-value" id="ft"></td><td></td></tr></tfoot>
+              </table></div>
+              <form id="ff" autocomplete="off" class="grid grid-cols-3 gap-2.5 mt-4">
+                <input id="fn" class="inp col-span-3 sm:col-span-1" placeholder="Nome (ex.: Aluguel)" required aria-label="Nome do gasto fixo">
+                <input id="fv" class="inp" inputmode="decimal" placeholder="Valor" required aria-label="Valor">
+                <input id="fd" class="inp" inputmode="numeric" placeholder="Dia" aria-label="Dia do vencimento">
+                <button type="submit" class="btn col-span-3 sm:justify-self-start">Adicionar gasto fixo</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="card !p-0 overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Histórico de lançamentos</h2><p class="text-xs text-slate-500 dark:text-slate-400">Todas as entradas e saídas registradas</p></div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="relative flex-1 sm:flex-initial"><i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i><input type="text" id="tx-search" data-oninput="searchTx(this.value)" placeholder="Buscar lançamento..." class="w-full sm:w-52 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:text-white"></div>
+              <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-medium">
+                <button data-onclick="filterTx('all')" data-filter="all" class="tx-filter-btn px-3 py-1 rounded-lg">Todos</button>
+                <button data-onclick="filterTx('in')" data-filter="in" class="tx-filter-btn px-3 py-1 rounded-lg">Entradas</button>
+                <button data-onclick="filterTx('out')" data-filter="out" class="tx-filter-btn px-3 py-1 rounded-lg">Saídas</button>
+              </div>
+            </div>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30"><th class="th">Descrição</th><th class="th hide-sm">Categoria</th><th class="th">Data</th><th class="th text-right">Valor</th><th class="th w-12 text-center">Ação</th></tr></thead>
+            <tbody id="transactions-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+          </table></div>
+        </section>
+      </div>
+
+      <!-- ===== INVESTIMENTOS ===== -->
+      <div id="tab-investments" class="tab hidden space-y-6">
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+          <div class="bg-navy-900 dark:bg-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 relative overflow-hidden">
+            <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-500/10 blur-xl"></div>
+            <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Patrimônio investido</span><div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i data-lucide="briefcase" class="w-4 h-4"></i></div></div>
+            <div class="text-2xl sm:text-3xl font-bold tracking-tight sensitive-value" id="inv-kpi-total">R$ 0,00</div>
+            <div class="mt-3 text-xs text-emerald-400 font-medium sensitive-value" id="inv-kpi-applied"></div>
+          </div>
+          <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aportes no mês</span><div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center"><i data-lucide="coins" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="inv-kpi-month">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400" id="inv-kpi-month-sub"></div></div>
+          <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Investimentos</span><div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center"><i data-lucide="layers" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="inv-kpi-count">0</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400 truncate" id="inv-kpi-top"></div></div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="card">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Acumulado por tipo</h2><p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Distribuição do patrimônio</p>
+            <div class="relative h-52 w-full flex items-center justify-center"><canvas id="investChart"></canvas></div>
+            <div id="invest-legend" class="mt-4 space-y-1.5 text-xs"></div>
+          </div>
+          <div class="lg:col-span-2 card">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Novo investimento</h2><p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Cadastre o ativo e quanto já aplicou. Depois, registre os aportes mês a mês em cada card.</p>
+            <form id="fi" autocomplete="off" class="grid grid-cols-2 gap-3">
+              <div class="col-span-2 sm:col-span-1"><label class="lbl" for="iN">Ativo</label><input id="iN" class="inp" placeholder="Ex.: Tesouro Selic" required></div>
+              <div class="col-span-2 sm:col-span-1"><label class="lbl" for="iK">Tipo</label><select id="iK" class="inp"><option>Renda fixa</option><option>Ações</option><option>FIIs</option><option>Cripto</option><option>Previdência privada</option><option>Consórcio</option><option>Outros</option></select></div>
+              <div><label class="lbl" for="iA">Valor investido</label><input id="iA" class="inp" inputmode="decimal" placeholder="0,00" required></div>
+              <div><label class="lbl" for="iC">Valor atual (opcional)</label><input id="iC" class="inp" inputmode="decimal" placeholder="0,00"></div>
+              <div class="col-span-2"><button type="submit" class="btn">Adicionar investimento</button></div>
+            </form>
+          </div>
+        </section>
+
+                <section class="card" id="proj-card">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Projeção do patrimônio</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Escolha o período e veja quanto você teria com os aportes e o rendimento que informar.</p>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="col-span-2 md:col-span-1"><label class="lbl" for="pj-sel">Investimento</label><select id="pj-sel" class="inp" data-onchange="projChange()"></select></div>
+            <div><label class="lbl" for="pj-m">Período (meses)</label><input id="pj-m" class="inp" inputmode="numeric" data-oninput="projChange()"></div>
+            <div><label class="lbl" for="pj-a">Aporte mensal (R$)</label><input id="pj-a" class="inp" inputmode="decimal" data-oninput="projChange()"></div>
+            <div class="col-span-2 md:col-span-1"><label class="lbl" for="pj-r">Rendimento (% ao mês)</label><input id="pj-r" class="inp" inputmode="decimal" data-oninput="projChange()"></div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-3 mb-4">
+            <button type="button" class="chip" data-act="proj-set" data-id="6">6 meses</button>
+            <button type="button" class="chip" data-act="proj-set" data-id="12">1 ano</button>
+            <button type="button" class="chip" data-act="proj-set" data-id="24">2 anos</button>
+            <button type="button" class="chip" data-act="proj-set" data-id="60">5 anos</button>
+            <button type="button" class="chip" data-act="proj-set" data-id="120">10 anos</button>
+          </div>
+          <div class="relative h-64 w-full"><canvas id="projChart"></canvas></div>
+          <p id="pj-sum" class="text-sm mt-4 text-slate-700 dark:text-slate-200"></p>
+          <p id="pj-hint" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">É uma estimativa com juros compostos, calculada com os valores acima. Não é garantia de resultado.</p>
+        </section>
+
+        <section>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white mb-3">Seus investimentos</h2>
+          <div id="icards" class="space-y-5"></div>
+        </section>
+      </div>
+
+      <!-- ===== DÍVIDAS ===== -->
+      <div id="tab-debts" class="tab hidden space-y-6">
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+          <div class="bg-navy-900 dark:bg-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 relative overflow-hidden"><div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-rose-500/10 blur-xl"></div><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Saldo devedor total</span><div class="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center"><i data-lucide="file-warning" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold tracking-tight sensitive-value" id="debt-kpi-total">R$ 0,00</div><div class="mt-3 text-xs text-rose-400 font-medium" id="debt-kpi-count"></div></div>
+          <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Comprometimento mensal</span><div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center"><i data-lucide="calendar-clock" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="debt-kpi-monthly">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400"><span class="inline-flex font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-md mr-1" id="debt-kpi-income-pct">0% da renda</span>soma das parcelas</div></div>
+          <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Dívidas Serasa</span><div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="shield-alert" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="debt-kpi-serasa">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400"><span id="debt-kpi-serasa-sub">—</span></div></div>
+          <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Dívidas a terceiros</span><div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="debt-kpi-terc">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400 truncate" id="debt-kpi-terc-sub">—</div></div>
+        </section>
+        <section class="card !p-0 overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Dívidas a terceiros e parcelamentos</h2><p class="text-xs text-slate-500 dark:text-slate-400">Cada pagamento entra nas saídas do mês e atualiza o saldo devedor</p></div>
+            <button data-onclick="openDebtModal()" class="btn"><i data-lucide="plus" class="w-4 h-4"></i>Nova dívida</button>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30"><th class="th">Dívida / credor</th><th class="th">Progresso</th><th class="th text-right">Parcela</th><th class="th text-right">Saldo devedor</th><th class="th text-center">Ações</th></tr></thead>
+            <tbody id="debts-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+          </table></div>
+        </section>
+      </div>
+
+      <!-- ===== METAS ===== -->
+      <div id="tab-goals" class="tab hidden">
+        <section class="card">
+          <div class="flex items-center justify-between mb-4 gap-3">
+            <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Metas financeiras e reservas</h2><p class="text-xs text-slate-500 dark:text-slate-400">Acompanhamento de objetivos de médio e longo prazo</p></div>
+            <button data-onclick="openGoalModal()" class="btn"><i data-lucide="plus" class="w-4 h-4"></i>Nova meta</button>
+          </div>
+          <div id="goals-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+
+<!-- LOGIN -->
+<div id="login" class="fixed inset-0 z-[70] hidden items-center justify-center bg-navy-950 p-4">
+  <form id="login-form" class="w-full max-w-sm bg-white dark:bg-navy-900 rounded-2xl p-6 shadow-2xl space-y-4" autocomplete="on">
+    <div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white"><i data-lucide="wallet" class="w-5 h-5"></i></div><div><h1 class="font-bold text-lg text-slate-900 dark:text-white">Meu dinheiro</h1><p class="text-xs text-slate-500">Acesso restrito</p></div></div>
+    <div><label class="lbl" for="login-email">E-mail</label><input id="login-email" type="email" autocomplete="username" required class="inp" style="font-size:16px"></div>
+    <div><label class="lbl" for="login-pass">Senha</label><input id="login-pass" type="password" autocomplete="current-password" required class="inp" style="font-size:16px"></div>
+    <p id="login-msg" class="text-xs text-rose-600 min-h-[1rem]" role="status"></p>
+    <button type="submit" class="btn w-full">Entrar</button>
+  </form>
+</div>
+
+<!-- MODAL: BACKUP -->
+<div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0"><h3 class="text-base font-bold text-slate-900 dark:text-white">Backup e segurança</h3><button data-onclick="closeM('backup-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+    <div class="p-6 space-y-5 overflow-y-auto">
+      <p id="bk-mode" class="text-xs text-slate-500 dark:text-slate-400"></p>
+      <p id="bk-err" class="text-xs text-rose-600 break-words"></p>
+      <div>
+        <h4 class="text-sm font-bold mb-2">Arquivo de backup</h4>
+        <div class="flex flex-wrap gap-2"><button type="button" data-onclick="exportBackup()" class="btn">Exportar .json</button><label class="btn2 cursor-pointer">Importar .json<input id="bk-file" type="file" accept="application/json,.json" class="sr-only"></label></div>
+        <p class="text-xs text-slate-500 mt-2">No iPhone, “Exportar” abre a folha de compartilhamento: salve em Arquivos (iCloud Drive). Guarde uma cópia de tempos em tempos.</p>
+      </div>
+      <div><h4 class="text-sm font-bold mb-2">Histórico de versões</h4><div id="bk-hist" class="space-y-2"></div></div>
+      <div class="pt-2 border-t border-slate-100 dark:border-slate-800"><button type="button" data-onclick="logout()" class="btn2">Sair desta conta</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<button id="chat-fab" data-onclick="toggleChat(true)" class="fixed bottom-5 right-4 z-40 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold pl-4 pr-5 py-3 rounded-full shadow-lg shadow-emerald-600/30 transition active:scale-95" aria-label="Abrir chat de lançamentos"><i data-lucide="message-circle" class="w-5 h-5"></i>Lançar por chat</button>
+<aside id="chat" class="hidden fixed z-40 bottom-0 right-0 left-0 sm:left-auto sm:bottom-5 sm:right-4 sm:w-[390px] h-[78dvh] sm:h-[560px] sm:max-h-[calc(100vh-7rem)] flex-col bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden" aria-label="Chat de lançamentos">
+  <header class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200/80 dark:border-slate-800">
+    <div><b class="block text-sm text-slate-900 dark:text-white">Lançar por conversa</b><span class="text-xs text-slate-500 dark:text-slate-400">Toque num atalho ou escreva como falaria</span></div>
+    <button data-onclick="toggleChat(false)" class="btn2 !py-1.5 !px-3 text-xs" aria-label="Minimizar chat">Minimizar</button>
+  </header>
+  <div id="log" class="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-2" aria-live="polite"></div>
+  <div id="cmenu" class="flex gap-1.5 overflow-x-auto px-4 pt-2 pb-2 border-t border-slate-100 dark:border-slate-800" aria-label="Atalhos por área"></div>
+  <div id="chips" class="flex flex-wrap gap-1.5 px-4 pb-2 max-h-28 overflow-y-auto"></div>
+  <form id="f" autocomplete="off" class="flex gap-2 px-4 py-3 border-t border-slate-200/80 dark:border-slate-800">
+    <input id="q" class="inp" style="font-size:16px" placeholder="gastei 30 de uber ontem" aria-label="Mensagem" enterkeyhint="send" autocapitalize="off" autocomplete="off">
+    <button type="submit" class="btn">Enviar</button>
+  </form>
+</aside>
+
+<!-- MODAL: PAGAMENTOS PENDENTES -->
+<div id="due-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden max-h-[85vh] flex flex-col" role="dialog" aria-modal="true" aria-labelledby="due-title">
+    <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800"><h3 id="due-title" class="text-base font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i><span id="due-title-t">Pagamentos pendentes</span></h3><p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Marque como pago quando quitar. O aviso continua até a confirmação.</p></div>
+    <div id="due-list" class="p-4 space-y-2 overflow-y-auto"></div>
+    <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2"><button data-onclick="goDue()" class="btn">Ver em Pagamentos</button><button data-onclick="closeM('due-modal')" class="btn2">Fechar</button></div>
+  </div>
+</div>
+
+<!-- MODAL: NOVO LANÇAMENTO -->
+<div id="tx-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800"><h3 class="text-base font-bold text-slate-900 dark:text-white">Novo lançamento</h3><button data-onclick="closeM('tx-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+    <form id="tx-form" class="p-6 space-y-4" autocomplete="off">
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+        <label class="cursor-pointer"><input type="radio" name="tx-type" value="out" checked class="peer sr-only"><div class="text-center py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 peer-checked:bg-rose-500 peer-checked:text-white transition">Saída (− R$)</div></label>
+        <label class="cursor-pointer"><input type="radio" name="tx-type" value="in" class="peer sr-only"><div class="text-center py-2 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 peer-checked:bg-emerald-600 peer-checked:text-white transition">Entrada (+ R$)</div></label>
+      </div>
+      <div><label class="lbl" for="tx-desc">Descrição</label><input type="text" id="tx-desc" required placeholder="Ex.: Supermercado, Salário, Uber..." class="inp"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="lbl" for="tx-amount">Valor (R$)</label><input type="text" inputmode="decimal" id="tx-amount" required placeholder="0,00" class="inp"></div>
+        <div><label class="lbl" for="tx-date">Data</label><input type="date" id="tx-date" required class="inp"></div>
+      </div>
+      <div><label class="lbl" for="tx-category">Categoria</label><select id="tx-category" class="inp"></select></div>
+      <div class="pt-2 flex items-center justify-end gap-2"><button type="button" data-onclick="closeM('tx-modal')" class="btn2">Cancelar</button><button type="submit" class="btn">Salvar</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: APORTE -->
+<div id="aporte-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800"><h3 class="text-base font-bold text-slate-900 dark:text-white">Novo aporte</h3><button data-onclick="closeM('aporte-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+    <form id="aporte-form" class="p-6 space-y-4" autocomplete="off">
+      <div><label class="lbl" for="ap-inv">Investimento</label><select id="ap-inv" class="inp"></select></div>
+      <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="ap-month">Mês</label><input type="month" id="ap-month" class="inp"></div><div><label class="lbl" for="ap-amount">Aporte (R$)</label><input type="text" inputmode="decimal" id="ap-amount" required placeholder="0,00" class="inp"></div></div>
+      <div class="pt-2 flex items-center justify-end gap-2"><button type="button" data-onclick="closeM('aporte-modal')" class="btn2">Cancelar</button><button type="submit" class="btn">Registrar aporte</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: NOVA DÍVIDA -->
+<div id="debt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0"><h3 class="text-base font-bold text-slate-900 dark:text-white">Cadastrar dívida</h3><button data-onclick="closeM('debt-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+    <form id="debt-form" class="p-6 space-y-4 overflow-y-auto" autocomplete="off">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="lbl" for="debt-name">Descrição da dívida</label><input type="text" id="debt-name" required placeholder="Ex.: Empréstimo do carro" class="inp"></div>
+        <div><label class="lbl" for="debt-creditor">Credor</label><input type="text" id="debt-creditor" required placeholder="Ex.: Banco, João..." class="inp"></div>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div><label class="lbl" for="debt-total-inst">Parcelas</label><input type="text" inputmode="numeric" id="debt-total-inst" placeholder="0" class="inp" data-oninput="debtCalc()"></div>
+        <div><label class="lbl" for="debt-paid-inst">Já pagas</label><input type="text" inputmode="numeric" id="debt-paid-inst" placeholder="0" class="inp" data-oninput="debtCalc()"></div>
+        <div><label class="lbl" for="debt-monthly-amount">Valor da parcela</label><input type="text" inputmode="decimal" id="debt-monthly-amount" placeholder="0,00" class="inp" data-oninput="debtCalc()"></div>
+      </div>
+      <div><label class="lbl" for="debt-original">Valor total (R$) <span class="font-normal text-slate-400">— só se não tiver parcelas fixas</span></label><input type="text" inputmode="decimal" id="debt-original" placeholder="0,00" class="inp" data-oninput="debtCalc()"></div>
+      <div id="debt-calc" class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 p-3.5 text-sm text-slate-600 dark:text-slate-300">Informe as parcelas e o valor para calcular o saldo devedor.</div>
+      <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" id="debt-neg" class="ck"> Dívida do Serasa (negativada)</label>
+      <div class="pt-1 flex items-center justify-end gap-2"><button type="button" data-onclick="closeM('debt-modal')" class="btn2">Cancelar</button><button type="submit" class="btn">Salvar dívida</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: AMORTIZAR -->
+<div id="amortize-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800"><h3 class="text-base font-bold text-slate-900 dark:text-white">Pagar / amortizar</h3><button data-onclick="closeM('amortize-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+    <form id="amortize-form" class="p-6 space-y-4" autocomplete="off">
+      <input type="hidden" id="amortize-debt-id">
+      <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700"><p class="text-xs text-slate-500 dark:text-slate-400">Contrato</p><p class="text-sm font-bold text-slate-900 dark:text-white" id="amortize-debt-title">—</p><p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Saldo devedor atual: <strong id="amortize-debt-balance">R$ 0,00</strong></p></div>
+      <div><label class="lbl" for="amortize-amount">Valor pago (R$)</label><input type="text" inputmode="decimal" id="amortize-amount" required placeholder="0,00" class="inp"></div>
+      <div class="pt-2 flex items-center justify-end gap-2"><button type="button" data-onclick="closeM('amortize-modal')" class="btn2">Cancelar</button><button type="submit" class="btn">Confirmar pagamento</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: NOVA META -->
+<div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800"><h3 class="text-base font-bold text-slate-900 dark:text-white">Nova meta</h3><button data-onclick="closeM('goal-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+    <form id="goal-form" class="p-6 space-y-4" autocomplete="off">
+      <div><label class="lbl" for="goal-title">Nome da meta</label><input type="text" id="goal-title" required placeholder="Ex.: Reserva de emergência" class="inp"></div>
+      <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="goal-target">Valor da meta (R$)</label><input type="text" inputmode="decimal" id="goal-target" required placeholder="0,00" class="inp"></div><div><label class="lbl" for="goal-current">Já guardado (R$)</label><input type="text" inputmode="decimal" id="goal-current" placeholder="0,00" class="inp"></div></div>
+      <div class="pt-2 flex items-center justify-end gap-2"><button type="button" data-onclick="closeM('goal-modal')" class="btn2">Cancelar</button><button type="submit" class="btn">Salvar meta</button></div>
+    </form>
+  </div>
+</div>
+<script src="vendor/chart.umd.js"></script>
+<script src="vendor/lucide.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
