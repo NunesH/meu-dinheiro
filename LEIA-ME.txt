@@ -1,0 +1,7 @@
+Meu dinheiro - pasta do site (GitHub Pages + Supabase)
+
+Arquivos:
+  index.html, app.js, style.css, theme.js, sw.js, manifest.webmanifest, icons/, vendor/  -> o app (sem dados pessoais)
+  config.js            -> UNICO arquivo que voce edita: URL e chave "anon" do seu projeto Supabase
+  supabase-setup.sql   -> cole no SQL Editor do Supabase (cria as tabelas e as regras de seguranca)
+  Esta pasta e a que vai para o GitHub. Nunca suba arquivos .json de backup para o repositorio.
