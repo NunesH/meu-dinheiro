@@ -444,7 +444,6 @@ function kindOf(t){
 
 /* ---- ações compartilhadas ---- */
 function addAporte(x,k,v){const ex=entries(x).find(q=>q.k===k),h=x.hist[k],o={ap:Math.max(0,(ex?ex.ap:0)+v)};if(h&&h.r!=null)o.r=h.r;x.hist[k]=o;sync(x)}
-function setCurrentVal(x,v){const ent=entries(x),ex=ent.find(q=>q.k===PFX),last=ent[ent.length-1],cumP=ex?ex.a:(last?last.a:x.invested);x.hist[PFX]={ap:ex?ex.ap:0,r:v-cumP};sync(x)}
 function addBills(name,v,k,day,n){for(let i=0;i<n;i++)bills.push({id:uid(),name:n>1?`${name} (${i+1}/${n})`:name,amount:v,month:addM(k,i),day,cat:categorize(name,'out'),paid:{}})}
 function calcDebt(o){
   let total=o.total||0,n=o.n||0,parcela=o.parcela||0;const pn=Math.min(o.paidN||0,n);
@@ -462,7 +461,7 @@ function makeDebt(o){
   if(o.end)d.endMonth=o.end;
   debts.push(d);return {d,c};
 }
-function newInvestObj(name,kind,a,cv){return {id:uid(),name,kind,invested:a,current:cv,hist:{[PFX]:{ap:a,r:cv-a}}}}
+function newInvestObj(name,kind,a){return {id:uid(),name,kind,invested:a,current:a,hist:{[PFX]:{ap:a}}}}
 
 /* ---- interface do chat ---- */
 function say(t,who){
@@ -490,7 +489,7 @@ function catItems(id){
       const o=openBills();
       return o.length?o.slice(0,12).map(x=>({label:'Pagar '+x.it.name+(x.k!==PFX?' ('+mlabel(x.k)+')':''),run:()=>{say('Pagar '+x.it.name,'me');payBill(x.it,x.k)}})):[S('Contas a pagar','contas a pagar')];
     }
-    case 'aporte':return invest.slice(0,6).map(x=>F('aporte __ '+x.name)).concat(invest.slice(0,4).map(x=>F(x.name+' vale __')),[S('Novo investimento','novo investimento')]);
+    case 'aporte':return invest.slice(0,6).map(x=>F('aporte __ '+x.name)).concat([S('Novo investimento','novo investimento')]);
     case 'divida':{
       const o=debts.filter(d=>d.total-d.paid>0).slice(0,6);
       return o.filter(d=>d.monthly>0).map(d=>S('Parcela: '+d.name,'pagar parcela '+d.name)).concat(o.map(d=>F('amortizar __ '+d.name)),[S('Nova dívida','nova dívida')]);
@@ -579,12 +578,12 @@ function wizInvest(pre){
   wiz({steps:[
     {key:'name',ask:()=>'Qual o nome do investimento? (ex.: Tesouro Selic)',parse:textp,skip:()=>!!pre.name},
     {key:'kind',ask:()=>'Qual o tipo?',chips:KINDS,parse:v=>{const s=norm(v),h=KINDS.find(k=>norm(k)===s.trim());return h||kindOf(v)},skip:()=>!!pre.kind},
-    {key:'a',ask:()=>'Quanto você já tem investido nele (R$)?',parse:money,skip:()=>!!pre.a},
-    {key:'cv',ask:()=>'Quanto ele vale hoje? (se for igual ao investido, toque no botão)',chips:['Igual ao investido'],parse:v=>/^(igual|pular|mesmo)/i.test(v.trim())?null:money0(v)}
+    {key:'a',ask:()=>'Quanto você já tem investido nele (R$)?',parse:money,skip:()=>!!pre.a}
   ],done:d=>{
-    const name=pre.name||d.name,kind=pre.kind||d.kind,a=pre.a||d.a,cv=d.cv==null?a:d.cv;
-    act('investimento '+name,()=>invest.push(newInvestObj(name,kind,a,cv)));
-    ok(`Investimento cadastrado: ${name} (${kind}), ${brl(a)} aplicados, valor atual ${brl(cv)}.`);
+    const name=pre.name||d.name,kind=pre.kind||d.kind,a=pre.a||d.a;
+    if(kind==='Consórcio')return say('Para consórcio, use o formulário “Novo investimento” na aba Investimentos: ele pede carta, parcelas e valores.','bot');
+    act('investimento '+name,()=>invest.push(newInvestObj(name,kind,a)));
+    ok(`Investimento cadastrado: ${name} (${kind}), ${brl(a)} aplicados. O rendimento é calculado sozinho.`);
   }});
 }
 function wizGoal(pre){
@@ -616,11 +615,6 @@ function payBill(it,k){
 function doAporte(x,v,k){
   act('aporte em '+x.name,()=>addAporte(x,k,v));
   ok(`Aporte de ${brl(v)} registrado em ${x.name} (${mlabel(k)}). Total aplicado: ${brl(x.invested)}.`);
-}
-function doCurrent(x,v){
-  act('valor atual de '+x.name,()=>setCurrentVal(x,v));
-  const g=x.current-x.invested;
-  ok(`${x.name} agora vale ${brl(v)} (${g>=0?'+':'−'}${brl(Math.abs(g))} sobre ${brl(x.invested)} aplicados).`);
 }
 function doDebtPay(d,v,inst){
   let done=false;
@@ -671,7 +665,7 @@ function newGoal(raw){
   return true;
 }
 function help(){
-  say('Posso lançar quase tudo por aqui:\n• Gasto: “gastei 45 no mercado”\n• Entrada: “recebi 3000 de salário”\n• Conta fixa: “fixo 1500 aluguel dia 5”\n• Parcelada: “parcelado 1200 celular em 6x” ou “parcelado 6x de 200 celular”\n• Pagar conta: “paguei a luz”\n• Aporte: “aporte 500 tesouro”\n• Valor atual: “tesouro vale 5200”\n• Novo investimento: “novo investimento CDB 1000”\n• Dívida: “pagar parcela carro”, “amortizar 300 carro”, “nova dívida”\n• Meta: “guardar 200 na meta viagem”, “nova meta viagem 5000”\n• Consultas: “resumo”, “contas a pagar”, “meus investimentos”, “minhas dívidas”, “minhas metas”\n• “desfazer” desfaz a última ação.','bot');
+  say('Posso lançar quase tudo por aqui:\n• Gasto: “gastei 45 no mercado”\n• Entrada: “recebi 3000 de salário”\n• Conta fixa: “fixo 1500 aluguel dia 5”\n• Parcelada: “parcelado 1200 celular em 6x” ou “parcelado 6x de 200 celular”\n• Pagar conta: “paguei a luz”\n• Aporte: “aporte 500 tesouro”\n• Novo investimento: “novo investimento CDB 1000”\n• Dívida: “pagar parcela carro”, “amortizar 300 carro”, “nova dívida”\n• Meta: “guardar 200 na meta viagem”, “nova meta viagem 5000”\n• Consultas: “resumo”, “contas a pagar”, “meus investimentos”, “minhas dívidas”, “minhas metas”\n• “desfazer” desfaz a última ação.','bot');
   idle();return true;
 }
 function summary(){
@@ -744,7 +738,7 @@ function intents(raw,s){
   if(invV||(curV&&digit&&ihit.length)){
     if(!invest.length){say('Você ainda não tem investimentos cadastrados. Quer criar um?','bot');setChips([S('Novo investimento','novo investimento')].concat(CANCEL));return true}
     const go=x=>{
-      if(curV&&!invV){if(t)doCurrent(x,t.amount);else askAmount(`Quanto ${x.name} vale hoje?`,v=>doCurrent(x,v));return}
+      if(curV&&!invV){say(`O valor atual de ${x.name} agora é calculado sozinho, pelos aportes e pela taxa de mercado do tipo. Para registrar dinheiro novo, escreva “aporte 500 ${x.name}”.`,'bot');return}
       const k=t?t.date.slice(0,7):PFX;
       if(t)doAporte(x,t.amount,k);else askAmount(`Quanto você aportou em ${x.name}?`,v=>doAporte(x,v,PFX));
     };
@@ -832,7 +826,7 @@ function themeIcon(){
   $('#theme-btn').innerHTML=`<i data-lucide="${dark?'sun':'moon'}" class="w-4 h-4"></i>`;icons();
 }
 function icons(){try{window.lucide&&lucide.createIcons()}catch(e){}}
-const TITLES={overview:'Visão Geral',payments:'Pagamentos',investments:'Investimentos',debts:'Dívidas',goals:'Metas',sim:'Simulador'};
+const TITLES={overview:'Visão Geral',metrics:'Métricas',payments:'Pagamentos',investments:'Investimentos',debts:'Dívidas',goals:'Metas',sim:'Simulador'};
 function switchTab(t){
   tab=t;
   Object.keys(TITLES).forEach(k=>{
@@ -840,7 +834,7 @@ function switchTab(t){
     $('#nav-'+k).className='nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all '+(k===t?'bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/20':'text-slate-400 hover:text-white hover:bg-slate-800/60');
   });
   $('#page-title').textContent=TITLES[t];
-  $('#period-wrap').classList.toggle('md:block',t==='overview');
+  $('#period-wrap').classList.toggle('md:block',t==='overview'||t==='metrics');
   if(!$('#sidebar').classList.contains('-translate-x-full')&&innerWidth<1024)toggleSidebar();
   render();try{window.scrollTo(0,0)}catch(e){}
 }
@@ -1018,6 +1012,7 @@ function render(){
   if(salaryReady){applySalary();applyAuto()}
   renderSide();renderAlerts();
   if(tab==='overview')renderOverview();
+  if(tab==='metrics')renderMetrics();
   if(tab==='payments'){renderPayments();renderMen();renderFixed();renderHistory()}
   if(tab==='investments')renderInv();
   if(tab==='debts')renderDebts();
@@ -1062,14 +1057,41 @@ function goDue(){
   selK=a.length?a[0].k:PFX;selY=+selK.slice(0,4);switchTab('payments');
 }
 
-/* ===== Visão geral ===== */
-function renderOverview(){
+function fillPeriod(){
   // seletor de período
   let first=PFX;tx.forEach(t=>{const k=t.date.slice(0,7);if(k<first)first=k});
   const lim=addM(PFX,-24);if(first<lim)first=lim;
   const ops=[];for(let k=PFX;k>=first||ops.length<12;k=addM(k,-1))ops.push(k);
   if(!ops.includes(ovK))ops.push(ovK);
   const sel=$('#period-selector');sel.innerHTML=ops.map(k=>`<option value="${k}">${mfull(k)}</option>`).join('');sel.value=ovK;
+}
+/* ===== Métricas ===== */
+function renderMetrics(){
+  fillPeriod();
+  const s=stats(ovK),C=tc();
+  // categorias
+  const by={};s.m.filter(t=>t.type==='out').forEach(t=>by[t.cat]=(by[t.cat]||0)+t.amount);
+  doughnut('categoryChart','#category-legend',Object.entries(by).sort((a,b)=>b[1]-a[1]),s.out);
+
+  // fluxo 6 meses
+  const ms=[];for(let i=5;i>=0;i--)ms.push(addM(ovK,-i));
+  const st6=ms.map(k=>stats(k));
+  mk('cashflowChart',{type:'bar',data:{labels:ms.map(mlabel),datasets:[{label:'Entradas',data:st6.map(x=>x.inc),backgroundColor:'#10b981',borderRadius:6,maxBarThickness:28},{label:'Saídas',data:st6.map(x=>x.out),backgroundColor:'#f43f5e',borderRadius:6,maxBarThickness:28}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+brl(c.parsed.y)}}},scales:{x:{grid:{display:false},ticks:{color:C.tick}},y:{grid:{color:C.grid},ticks:{color:C.tick,callback:v=>'R$ '+v.toLocaleString('pt-BR')}}}}});
+
+  // acumulado por tipo
+  invest.forEach(fixInv);
+  const byK={};invest.forEach(x=>byK[x.kind]=(byK[x.kind]||0)+x.current);
+  const curT=invest.reduce((a,x)=>a+x.current,0);
+  doughnut('investChart','#invest-legend',Object.entries(byK).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]),curT);
+  // lançamentos recentes
+  const rec=tx.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:a.id<b.id?1:-1).slice(0,6);
+  $('#recent-tbody').innerHTML=rec.length?rec.map(t=>txRow(t,false)).join(''):`<tr><td class="td">${empty('Nenhum lançamento ainda.')}</td></tr>`;
+}
+
+/* ===== Visão geral ===== */
+function renderOverview(){
+  fillPeriod();
 
   const s=stats(ovK),p=stats(addM(ovK,-1));
   const delta=(a,b,good)=>{
@@ -1081,16 +1103,6 @@ function renderOverview(){
   $('#kpi-income').textContent=brl(s.inc);$('#kpi-income-delta').innerHTML=delta(s.inc,p.inc,true);
   $('#kpi-expense').textContent=brl(s.out);$('#kpi-expense-delta').innerHTML=delta(s.out,p.out,false);
   const C=tc();
-
-  // categorias
-  const by={};s.m.filter(t=>t.type==='out').forEach(t=>by[t.cat]=(by[t.cat]||0)+t.amount);
-  doughnut('categoryChart','#category-legend',Object.entries(by).sort((a,b)=>b[1]-a[1]),s.out);
-
-  // fluxo 6 meses
-  const ms=[];for(let i=5;i>=0;i--)ms.push(addM(ovK,-i));
-  const st6=ms.map(k=>stats(k));
-  mk('cashflowChart',{type:'bar',data:{labels:ms.map(mlabel),datasets:[{label:'Entradas',data:st6.map(x=>x.inc),backgroundColor:'#10b981',borderRadius:6,maxBarThickness:28},{label:'Saídas',data:st6.map(x=>x.out),backgroundColor:'#f43f5e',borderRadius:6,maxBarThickness:28}]},
-    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+brl(c.parsed.y)}}},scales:{x:{grid:{display:false},ticks:{color:C.tick}},y:{grid:{color:C.grid},ticks:{color:C.tick,callback:v=>'R$ '+v.toLocaleString('pt-BR')}}}}});
 
   // contas a pagar
   const bl=billsFor(ovK),pend=bl.filter(i=>!isPaidK(i.src,ovK));
@@ -1106,9 +1118,6 @@ function renderOverview(){
     return `<div><div class="flex items-center justify-between text-sm"><span class="font-medium text-slate-900 dark:text-white truncate">${esc(x.name)} <span class="text-xs font-normal text-slate-500">${esc(x.kind)}</span></span><span class="font-semibold shrink-0">${$m(x.current)}</span></div><div class="flex items-center gap-3 mt-1.5"><div class="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${totInv?Math.round(x.current/totInv*100):0}%"></div></div><span class="text-xs font-semibold ${g>=0?'text-emerald-600 dark:text-emerald-400':'text-rose-600 dark:text-rose-400'}">${g>=0?'+':'−'}${Math.abs(pc).toFixed(1).replace('.',',')}%</span></div></div>`}).join(''):empty('Nenhum investimento ainda.');
   $('#debts-summary-list').innerHTML=debts.length?debts.map(d=>{const rest=d.total-d.paid,pc=d.total?Math.min(100,d.paid/d.total*100):0;
     return `<div><div class="flex items-center justify-between text-sm"><span class="font-medium text-slate-900 dark:text-white truncate">${esc(d.name)}</span><span class="font-semibold shrink-0 ${rest>0?'text-rose-600 dark:text-rose-400':'text-emerald-600 dark:text-emerald-400'}">${rest>0?$m(rest):'Quitada'}</span></div><div class="flex items-center gap-3 mt-1.5"><div class="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pc}%"></div></div><span class="text-xs text-slate-500">${Math.round(pc)}% pago</span></div></div>`}).join(''):empty('Nenhuma dívida cadastrada.');
-
-  const rec=tx.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:a.id<b.id?1:-1).slice(0,6);
-  $('#recent-tbody').innerHTML=rec.length?rec.map(t=>txRow(t,false)).join(''):`<tr><td class="td">${empty('Nenhum lançamento ainda.')}</td></tr>`;
 }
 
 /* ===== Pagamentos ===== */
@@ -1163,7 +1172,7 @@ function searchTx(v){txQ=v;renderHistory();icons()}
 
 /* ===== Investimentos ===== */
 function fixInv(x){
-  if(!x.hist||!Object.keys(x.hist).length)x.hist={[PFX]:{ap:x.invested,r:x.current-x.invested}};
+  if(!x.hist||!Object.keys(x.hist).length)x.hist={[PFX]:{ap:x.invested}};
   migrate(x);sync(x);
 }
 function migrate(x){
@@ -1175,25 +1184,23 @@ function migrate(x){
     cum=c;
   });
 }
-function entries(x){
-  const h=x.hist||{},out=[];let cum=0,r=0;
-  Object.keys(h).sort().forEach(k=>{
-    const e=h[k],prev=cum;
-    cum=e.a!=null?e.a:cum+(e.ap||0);
-    if(e.r!=null)r=e.r;
-    out.push({k,ap:cum-prev,a:cum,v:cum+r});
-  });
+function mdiff(a,b){return (+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7))}
+const rateOf=x=>x.kind==='Consórcio'?0:kindRate(x.kind).r/100;
+// Valor mês a mês: cada aporte rende a partir do mês seguinte, pela taxa de mercado do tipo.
+function monthly(x){
+  const h=x.hist||{},ks=Object.keys(h).sort();if(!ks.length)return [];
+  const r=rateOf(x),out=[],last=ks[ks.length-1],end=PFX>last?PFX:last;
+  let cum=0,val=0;
+  for(let k=ks[0];k<=end;k=addM(k,1)){
+    const e=h[k];let ap=0;val*=1+r;
+    if(e){const prev=cum;cum=e.a!=null?e.a:cum+(e.ap||0);ap=cum-prev;val+=ap}
+    out.push({k,ap,a:cum,v:Math.round(val*100)/100,real:!!e});
+  }
   return out;
 }
-function sync(x){const e=entries(x),l=e[e.length-1];if(l){x.invested=l.a;x.current=l.v}}
-function series(x){
-  const e=entries(x);if(!e.length)return [];
-  const by={};e.forEach(q=>by[q.k]=q);
-  const ms=[];let yy=+e[0].k.slice(0,4),mm=+e[0].k.slice(5,7);
-  for(;;){const k=yy+'-'+String(mm).padStart(2,'0');ms.push(k);if(k>=PFX)break;mm++;if(mm>12){mm=1;yy++}}
-  let pa=e[0].a,pv=e[0].v;
-  return ms.map(k=>{const q=by[k];if(q){pa=q.a;pv=q.v}return {k,a:pa,v:pv,real:!!q}}).slice(-24);
-}
+function entries(x){return monthly(x).filter(q=>q.real).map(q=>({k:q.k,ap:q.ap,a:q.a,v:q.v}))}
+function sync(x){const m=monthly(x),l=m[m.length-1];if(l){x.invested=l.a;x.current=l.v}}
+function series(x){return monthly(x).slice(-24)}
 function lineChart(x,W){
   const pts=series(x);
   if(pts.length<2)return '';
@@ -1217,6 +1224,68 @@ function lineChart(x,W){
   for(let i=0;i<n;i++){if(i===n-1||(i%step===0&&n-1-i>=Math.ceil(step/2)))lab+=T_(X(i),H-6,i===0?'start':i===n-1?'end':'middle','var(--mute)',mlabel(pts[i].k))}
   return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Evolução mensal de ${esc(x.name)}: valor aplicado e rendimento">${panel(A,top1,'Valor aplicado (R$)','var(--ink)',false)}${panel(R,top2,'Rendimento (R$)',rc,true)}${lab}</svg>`;
 }
+/* ===== consórcio ===== */
+const consPrice=(c,i)=>(c.same||i<=c.upTo)?c.p1:c.p2;
+function consInfo(x){
+  const c=x.cons;if(!c||!(c.n>0)||!(c.p1>0))return null;
+  let tot=0;for(let i=1;i<=c.n;i++)tot+=consPrice(c,i);
+  let cum=0,paid=0;
+  for(let i=1;i<=c.n;i++){const p=consPrice(c,i);if(cum+p<=x.invested+0.005){cum+=p;paid=i}else break}
+  tot=Math.round(tot*100)/100;
+  return {n:c.n,paid,total:tot,rest:Math.max(0,Math.round((tot-x.invested)*100)/100),next:paid<c.n?consPrice(c,paid+1):0,pctV:tot?Math.min(100,x.invested/tot*100):0};
+}
+function consBlock(x){
+  if(x.kind!=='Consórcio')return '';
+  const i=consInfo(x),box='mt-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700 p-4';
+  if(!i)return `<div class="${box}"><p class="text-sm text-slate-600 dark:text-slate-300">Informe a carta de crédito e as parcelas para acompanhar o progresso deste consórcio.</p><button type="button" data-act="inv-cons" class="btn2 mt-3">Informar dados do consórcio</button></div>`;
+  const p=Math.round(i.pctV);
+  return `<div class="${box}"><div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-900 dark:text-white">Progresso do consórcio</span><button type="button" data-act="inv-cons" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">Editar dados</button></div><div class="mt-2.5 h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden" role="progressbar" aria-label="Progresso do consórcio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><div class="h-full bg-emerald-500 rounded-full" style="width:${i.pctV.toFixed(1)}%"></div></div><div class="mt-2 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300"><span>${i.paid} de ${i.n} parcelas pagas</span><span class="font-semibold">${p}%</span></div><div class="mt-3 grid grid-cols-3 gap-3 text-xs"><div><span class="block text-slate-500 dark:text-slate-400">Falta pagar</span><strong class="text-sm">${$m(i.rest)}</strong></div><div><span class="block text-slate-500 dark:text-slate-400">Próxima parcela</span><strong class="text-sm">${i.next?$m(i.next):'—'}</strong></div><div><span class="block text-slate-500 dark:text-slate-400">Total do plano</span><strong class="text-sm">${$m(i.total)}</strong></div></div></div>`;
+}
+function yieldNote(x){
+  const t='<p class="text-xs text-slate-500 dark:text-slate-400 mt-3">';
+  if(x.kind==='Consórcio')return t+'Consórcio não rende juros: o valor atual é o que você já pagou.</p>';
+  return t+`Rendimento estimado em ${fmtN(kindRate(x.kind).r)}% ao mês (taxa de mercado de ${esc(x.kind.toLowerCase())}), contando cada aporte a partir do mês seguinte. É uma estimativa, não o extrato.</p>`;
+}
+function consFields(p,withPaid){
+  const i=id=>p+'-'+id,L='block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1';
+  return `<div class="col-span-2 text-xs font-semibold text-slate-700 dark:text-slate-200">Dados do consórcio</div>
+<div class="col-span-2 sm:col-span-1"><label class="lbl" for="${i('carta')}">Valor da carta de crédito (R$)</label><input id="${i('carta')}" class="inp" inputmode="decimal" placeholder="0,00"></div>
+<div class="col-span-2 sm:col-span-1"><label class="lbl" for="${i('n')}">Total de parcelas</label><input id="${i('n')}" class="inp" inputmode="numeric" placeholder="Ex.: 60"></div>
+${withPaid?`<div class="col-span-2 sm:col-span-1"><label class="lbl" for="${i('paid')}">Parcelas já pagas</label><input id="${i('paid')}" class="inp" inputmode="numeric" placeholder="0"></div>`:''}
+<label class="col-span-2 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" id="${i('same')}" class="ck" checked data-onchange="consSame('${p}')"> Todas as parcelas são do mesmo preço</label>
+<div class="col-span-2 sm:col-span-1"><label class="lbl" id="${i('p1l')}" for="${i('p1')}">Valor da parcela (R$)</label><input id="${i('p1')}" class="inp" inputmode="decimal" placeholder="0,00"></div>
+<div id="${i('diff')}" class="hidden grid grid-cols-2 gap-3 col-span-2"><div><label class="lbl" for="${i('upto')}">Até a parcela nº</label><input id="${i('upto')}" class="inp" inputmode="numeric" placeholder="Ex.: 12"></div><div><label class="lbl" for="${i('p2')}">Depois dela, valor (R$)</label><input id="${i('p2')}" class="inp" inputmode="decimal" placeholder="0,00"></div></div>`;
+}
+function consSame(p){
+  const s=$('#'+p+'-same').checked;
+  $('#'+p+'-diff').classList.toggle('hidden',s);
+  $('#'+p+'-p1l').textContent=s?'Valor da parcela (R$)':'Valor das parcelas iniciais (R$)';
+}
+function invKind(){
+  const c=$('#iK').value==='Consórcio';
+  $('#cons-box').classList.toggle('hidden',!c);$('#iA-wrap').classList.toggle('hidden',c);$('#iA').required=!c;
+}
+function readCons(p,withPaid){
+  const N=id=>num($('#'+p+'-'+id).value||'0')||0,bad=m=>{toast(m,'err');return null};
+  const carta=N('carta'),n=Math.round(N('n')),paidN=withPaid?Math.round(N('paid')):0,same=$('#'+p+'-same').checked,p1=N('p1');
+  let upTo=n,p2=p1;
+  if(!(n>=1))return bad('Informe o total de parcelas.');
+  if(!(p1>0))return bad('Informe o valor da parcela.');
+  if(!same){
+    upTo=Math.round(N('upto'));p2=N('p2');
+    if(!(upTo>=1&&upTo<n))return bad('Informe até qual parcela vale o primeiro valor (de 1 a '+(n-1)+').');
+    if(!(p2>0))return bad('Informe o valor das parcelas seguintes.');
+  }
+  if(paidN<0||paidN>n)return bad('As parcelas pagas devem ficar entre 0 e '+n+'.');
+  return {cons:{carta,n,same,p1,upTo,p2},paidN};
+}
+function openConsEdit(x){
+  $('#cm-id').value=x.id;$('#cm-fields').innerHTML=consFields('cm',false);
+  const c=x.cons||{},f=v=>v?String(v).replace('.',','):'';
+  $('#cm-carta').value=f(c.carta);$('#cm-n').value=c.n||'';$('#cm-same').checked=c.same!==false;
+  $('#cm-p1').value=f(c.p1);$('#cm-upto').value=c.same===false?c.upTo:'';$('#cm-p2').value=c.same===false?f(c.p2):'';
+  consSame('cm');openM('cons-modal');
+}
 function renderInv(){
   invest.forEach(fixInv);
   const ap=invest.reduce((a,x)=>a+x.invested,0),cur=invest.reduce((a,x)=>a+x.current,0),g=cur-ap;
@@ -1227,9 +1296,7 @@ function renderInv(){
   $('#inv-kpi-count').textContent=invest.length;
   const top=invest.slice().sort((a,b)=>b.current-a.current)[0];
   $('#inv-kpi-top').textContent=top?'Maior posição: '+top.name:'Cadastre o primeiro investimento';
-  const by={};invest.forEach(x=>by[x.kind]=(by[x.kind]||0)+x.current);
   renderProj();
-  doughnut('investChart','#invest-legend',Object.entries(by).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]),cur);
 
   const box=$('#icards');box.innerHTML='';
   if(!invest.length){box.innerHTML='<div class="card">'+empty('Cada investimento ganha um card com histórico mensal, valor aplicado e rendimento.')+'</div>';return}
@@ -1239,15 +1306,13 @@ function renderInv(){
     el.className='card';el.dataset.inv=x.id;
     const gc=g2>=0?'text-emerald-600 dark:text-emerald-400':'text-rose-600 dark:text-rose-400';
     el.innerHTML=`<div class="flex items-start justify-between gap-3"><div><h3 class="text-base font-bold text-slate-900 dark:text-white">${esc(x.name)}</h3>${badge(x.kind,'slate')}</div><div class="flex items-center gap-1 shrink-0"><button type="button" data-act="inv-auto" class="btn2 !py-1 !px-2 !text-xs">${x.auto>0?'Automático: '+brl(x.auto)+'/mês':'Aporte automático'}</button>${delBtn('inv-del',x.id)}</div></div>
-<div class="grid grid-cols-3 gap-3 mt-4"><div><span class="block text-xs text-slate-500 dark:text-slate-400">Valor aplicado</span><strong class="text-sm sm:text-base">${$m(x.invested)}</strong></div><div><span class="block text-xs text-slate-500 dark:text-slate-400">Valor atual</span><strong class="text-sm sm:text-base">${$m(x.current)}</strong></div><div><span class="block text-xs text-slate-500 dark:text-slate-400">Rendimento</span><strong class="text-sm sm:text-base ${gc}">${sgn(g2)} · ${pct(x.invested?g2/x.invested*100:0)}</strong></div></div>
+<div class="grid grid-cols-3 gap-3 mt-4"><div><span class="block text-xs text-slate-500 dark:text-slate-400">Valor aplicado</span><strong class="text-sm sm:text-base">${$m(x.invested)}</strong></div><div><span class="block text-xs text-slate-500 dark:text-slate-400">Valor atual</span><strong class="text-sm sm:text-base">${$m(x.current)}</strong></div><div>${x.kind==='Consórcio'?`<span class="block text-xs text-slate-500 dark:text-slate-400">Carta de crédito</span><strong class="text-sm sm:text-base">${x.cons&&x.cons.carta>0?$m(x.cons.carta):'—'}</strong>`:`<span class="block text-xs text-slate-500 dark:text-slate-400">Rendimento</span><strong class="text-sm sm:text-base ${gc}">${sgn(g2)} · ${pct(x.invested?g2/x.invested*100:0)}</strong>`}</div></div>${consBlock(x)}${yieldNote(x)}
 <div class="mt-4">${chart||'<p class="text-xs text-slate-400">Registre aportes de outros meses abaixo para ver os gráficos de evolução.</p>'}</div>
 <h4 class="text-sm font-bold mt-5 mb-2">Registrar aporte</h4>
 <div class="grid grid-cols-2 sm:grid-cols-[1fr_1fr_auto] gap-2.5 items-end"><div><label class="lbl">Mês</label><input type="month" max="${PFX}" value="${PFX}" class="inp i-mon"></div><div><label class="lbl">Aporte</label><input inputmode="decimal" placeholder="Valor aportado" class="inp i-ap"></div><button type="button" data-act="inv-reg" class="btn col-span-2 sm:col-span-1">Registrar</button></div>
 <p class="i-msg text-xs text-emerald-600 dark:text-emerald-400 mt-2" role="status">${flash&&flash.id===x.id?esc(flash.t):''}</p>
 <h4 class="text-sm font-bold mt-4 mb-2">Histórico mensal</h4>
-<div class="overflow-auto max-h-56 rounded-xl border border-slate-200/80 dark:border-slate-800"><table class="w-full text-sm"><thead><tr class="bg-slate-50 dark:bg-slate-800/40"><th class="th">Mês</th><th class="th text-right">Aporte</th><th class="th text-right">Aplicado</th><th class="th text-right">Rendimento</th><th class="th"></th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800">${ent.slice().reverse().map(q=>{const r=q.v-q.a;return `<tr><td class="td !py-2">${mlabel(q.k)}</td><td class="td !py-2 text-right">${q.ap?brl(q.ap):'—'}</td><td class="td !py-2 text-right">${brl(q.a)}</td><td class="td !py-2 text-right ${r>=0?'text-emerald-600 dark:text-emerald-400':'text-rose-600 dark:text-rose-400'}">${sgn(r)}</td><td class="td !py-2">${ent.length>1?`<button type="button" data-act="inv-delm" data-k="${q.k}" class="text-slate-400 hover:text-rose-500 px-1" aria-label="Excluir mês">×</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
-<h4 class="text-sm font-bold mt-4 mb-1">Atualizar valor atual</h4><p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Informe quanto o investimento vale hoje para o portal calcular o rendimento.</p>
-<div class="grid grid-cols-[1fr_auto] gap-2.5 items-end"><div><label class="lbl">Valor atual</label><input inputmode="decimal" placeholder="${brl(x.current)}" class="inp i-cur"></div><button type="button" data-act="inv-cur" class="btn2">Atualizar</button></div>`;
+<div class="overflow-auto max-h-56 rounded-xl border border-slate-200/80 dark:border-slate-800"><table class="w-full text-sm"><thead><tr class="bg-slate-50 dark:bg-slate-800/40"><th class="th">Mês</th><th class="th text-right">Aporte</th><th class="th text-right">Aplicado</th><th class="th text-right">Rendimento</th><th class="th"></th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800">${ent.slice().reverse().map(q=>{const r=q.v-q.a;return `<tr><td class="td !py-2">${mlabel(q.k)}</td><td class="td !py-2 text-right">${q.ap?brl(q.ap):'—'}</td><td class="td !py-2 text-right">${brl(q.a)}</td><td class="td !py-2 text-right ${r>=0?'text-emerald-600 dark:text-emerald-400':'text-rose-600 dark:text-rose-400'}">${sgn(r)}</td><td class="td !py-2">${ent.length>1?`<button type="button" data-act="inv-delm" data-k="${q.k}" class="text-slate-400 hover:text-rose-500 px-1" aria-label="Excluir mês">×</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
     box.appendChild(el);
   });
   flash=null;
@@ -1259,7 +1324,7 @@ const KIND_RATE={
   'Ações':{r:0.8,n:'Ibovespa: cerca de 6% a.a. nos últimos 5 anos e +25% em 12 meses. Adotei cerca de 10% a.a. (0,8% ao mês).'},
   'FIIs':{r:0.9,n:'Dividend yield médio do IFIX em torno de 11,5% a.a.: cerca de 0,9% ao mês, sem contar a variação das cotas.'},
   'Cripto':{r:1.5,n:'Bitcoin: média alta desde 2013, mas com quedas fortes (−6% em 2026). Adotei 1,5% ao mês, muito incerto.'},
-  'Previdência privada':{r:0.85,n:'Não há média oficial única. Planos de renda fixa/multimercado costumam seguir o CDI líquido; adotei 0,85% ao mês.'},
+  'Previdência privada':{r:1.0,n:'Planos conservadores (renda fixa) renderam cerca de 14,9% em 12 meses até fev/2026, perto de 100% do CDI; a média dos fundos de pensão fechados foi 13,23% em 2025. Com o CDI em 13,65% a.a. e taxas de administração, adotei 1,0% ao mês (cerca de 12,7% a.a.), antes do IR, que só incide no resgate.'},
   'Consórcio':{r:0.55,n:'Correção da carta de crédito pelo INCC-M: 6,77% em 12 meses (nov/2026), cerca de 0,55% ao mês.'},
   'Outros':{r:0.8,n:'Sem referência específica; adotei 0,8% ao mês.'}
 };
@@ -1361,12 +1426,8 @@ function invAct(act,btn){
     if(e&&e.r!=null)o.r=e.r;
     x.hist[k]=o;sync(x);flash={id:x.id,t:`Aporte de ${brl(v)} registrado em ${mlabel(k)}.`};
     persist();render();
-  }else if(act==='inv-cur'){
-    const vi=card.querySelector('.i-cur'),v=num(vi.value);
-    if(!vi.value.trim()||!(v>=0)){msg.textContent='Informe o valor atual.';vi.focus();return}
-    const ex=ent.find(q=>q.k===PFX),last=ent[ent.length-1],cumP=ex?ex.a:(last?last.a:x.invested);
-    x.hist[PFX]={ap:ex?ex.ap:0,r:v-cumP};sync(x);flash={id:x.id,t:`Valor atual atualizado para ${brl(v)}.`};
-    persist();render();
+  }else if(act==='inv-cons'){
+    openConsEdit(x);
   }else if(act==='inv-delm'){
     delete x.hist[btn.dataset.k];sync(x);persist();render();
   }else if(act==='inv-auto'){
@@ -1417,13 +1478,6 @@ function renderDebts(){
   const ib=stats(PFX).inc||stats(addM(PFX,-1)).inc;
   $('#debt-kpi-monthly').textContent=brl(mo);
   $('#debt-kpi-income-pct').textContent=(ib?Math.round(mo/ib*100):0)+'% da renda';
-  const sr=open.filter(d=>d.type==='Serasa'),neg=sr.filter(d=>d.negativada).length;
-  $('#debt-kpi-serasa').textContent=brl(sr.reduce((a,d)=>a+d.total-d.paid,0));
-  $('#debt-kpi-serasa-sub').textContent=sr.length?`${sr.length} dívida${sr.length>1?'s':''} · ${neg} negativada${neg===1?'':'s'}`:'Nenhuma dívida Serasa';
-  
-  const terc=debts.filter(d=>d.type!=='Serasa'),tt=terc.reduce((a,d)=>a+d.total,0),tr=terc.reduce((a,d)=>a+d.total-d.paid,0);
-  $('#debt-kpi-terc').textContent=brl(tt);
-  $('#debt-kpi-terc-sub').textContent=terc.length?`${terc.length} lançamento${terc.length>1?'s':''} · saldo devedor ${brl(tr)}`:'Nenhuma dívida a terceiros';
   $('#debts-tbody').innerHTML=debts.length?debts.map(d=>{
     const r=d.total-d.paid,pc=d.total?Math.min(100,d.paid/d.total*100):0;
     return `<tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30"><td class="td"><div class="flex items-start gap-2"><button type="button" data-act="debt-exp" data-id="${esc(d.id)}" aria-expanded="${expD.has(d.id)}" aria-label="Ver detalhes" class="p-1 -ml-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"><i data-lucide="${expD.has(d.id)?'chevron-down':'chevron-right'}" class="w-4 h-4 pointer-events-none"></i></button><div class="min-w-0"><div class="font-medium text-slate-900 dark:text-white">${esc(d.name)}</div><div class="text-xs text-slate-500 dark:text-slate-400">${esc(d.creditor||'—')}</div>${d.type==='Serasa'?`<div class="mt-1">${badge(d.negativada?'Negativada':'Não negativada',d.negativada?'rose':'slate')}</div>`:''}</div></div></td><td class="td whitespace-nowrap">${lastInst(d,r)}</td><td class="td text-right whitespace-nowrap">${d.monthly?$m(d.monthly):'—'}</td></tr>${expD.has(d.id)?detRow(d,r):''}`;
@@ -1542,11 +1596,27 @@ $('#ff').addEventListener('submit',e=>{
 });
 $('#fi').addEventListener('submit',e=>{
   e.preventDefault();
-  const n=$('#iN').value.trim(),a=num($('#iA').value),c=$('#iC').value.trim()?num($('#iC').value):a;
-  if(!n||!(a>0)){toast('Informe o ativo e o valor investido.','err');return}
-  const cv=c>=0?c:a;invest.push({id:uid(),name:n,kind:$('#iK').value,invested:a,current:cv,hist:{[PFX]:{ap:a,r:cv-a}}});
-  persist();render();e.target.reset();toast('Investimento adicionado.');
+  const n=$('#iN').value.trim(),kind=$('#iK').value;
+  if(kind==='Consórcio'){
+    if(!n){toast('Informe o nome do consórcio.','err');return}
+    const r=readCons('c',true);if(!r)return;
+    let a=0;for(let i=1;i<=r.paidN;i++)a+=consPrice(r.cons,i);
+    const o=newInvestObj(n,kind,Math.round(a*100)/100);o.cons=r.cons;invest.push(o);
+  }else{
+    const a=num($('#iA').value);
+    if(!n||!(a>0)){toast('Informe o ativo e o valor investido.','err');return}
+    invest.push(newInvestObj(n,kind,a));
+  }
+  persist();render();e.target.reset();invKind();consSame('c');toast('Investimento adicionado.');
 });
+$('#cons-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const x=invest.find(z=>z.id===$('#cm-id').value);if(!x)return;
+  const r=readCons('cm',false);if(!r)return;
+  act('dados do consórcio '+x.name,()=>{x.cons=r.cons});
+  closeM('cons-modal');toast('Dados do consórcio salvos.');
+});
+$('#cons-box').innerHTML=consFields('c',true);
 $('#tx-form').addEventListener('submit',e=>{
   e.preventDefault();
   const type=document.querySelector('input[name="tx-type"]:checked').value,desc=$('#tx-desc').value.trim(),v=num($('#tx-amount').value);

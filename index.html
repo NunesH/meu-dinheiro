@@ -37,6 +37,7 @@
       <nav class="p-4 space-y-1">
         <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">Menu principal</p>
         <button data-onclick="switchTab('overview')" id="nav-overview" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>Visão Geral</button>
+        <button data-onclick="switchTab('metrics')" id="nav-metrics" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="bar-chart-3" class="w-4 h-4"></i>Métricas</button>
         <button data-onclick="switchTab('payments')" id="nav-payments" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="arrow-left-right" class="w-4 h-4"></i><span>Pagamentos</span><span id="nav-badge" class="hidden ml-auto text-[11px] font-bold bg-rose-500 text-white px-2 py-0.5 rounded-full"></span></button>
         <button data-onclick="switchTab('investments')" id="nav-investments" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="trending-up" class="w-4 h-4"></i>Investimentos</button>
         <button data-onclick="switchTab('debts')" id="nav-debts" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all"><i data-lucide="file-warning" class="w-4 h-4"></i>Dívidas</button>
@@ -105,20 +106,7 @@
           </div>
         </section>
 
-        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div class="lg:col-span-2 card flex flex-col">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-              <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Fluxo de caixa semestral</h2><p class="text-xs text-slate-500 dark:text-slate-400">Entradas e saídas dos últimos 6 meses</p></div>
-              <div class="flex items-center gap-4 text-xs font-medium"><span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Entradas</span><span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Saídas</span></div>
-            </div>
-            <div class="relative flex-1 min-h-[250px] w-full"><canvas id="cashflowChart"></canvas></div>
-          </div>
-          <div class="card flex flex-col">
-            <div class="mb-4"><h2 class="text-base font-bold text-slate-900 dark:text-white">Despesas por categoria</h2><p class="text-xs text-slate-500 dark:text-slate-400">Distribuição dos gastos do mês</p></div>
-            <div class="relative h-48 w-full flex items-center justify-center"><canvas id="categoryChart"></canvas></div>
-            <div id="category-legend" class="mt-4 space-y-2 text-xs"></div>
-          </div>
-        </section>
+        
 
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div class="card flex flex-col">
@@ -145,12 +133,39 @@
           </div>
         </section>
 
-        <section class="card !p-0 overflow-hidden">
-          <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
-            <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Lançamentos recentes</h2><p class="text-xs text-slate-500 dark:text-slate-400">Últimas movimentações registradas</p></div>
-            <button data-onclick="switchTab('payments')" class="btn2">Ver histórico</button>
+        
+      </div>
+
+
+      <!-- ===== MÉTRICAS ===== -->
+      <div id="tab-metrics" class="tab hidden space-y-6">
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 card flex flex-col">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Fluxo de caixa semestral</h2><p class="text-xs text-slate-500 dark:text-slate-400">Entradas e saídas dos últimos 6 meses</p></div>
+              <div class="flex items-center gap-4 text-xs font-medium"><span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Entradas</span><span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Saídas</span></div>
+            </div>
+            <div class="relative flex-1 min-h-[250px] w-full"><canvas id="cashflowChart"></canvas></div>
           </div>
-          <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><tbody id="recent-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody></table></div>
+          <div class="card flex flex-col">
+            <div class="mb-4"><h2 class="text-base font-bold text-slate-900 dark:text-white">Despesas por categoria</h2><p class="text-xs text-slate-500 dark:text-slate-400">Distribuição dos gastos do mês</p></div>
+            <div class="relative h-48 w-full flex items-center justify-center"><canvas id="categoryChart"></canvas></div>
+            <div id="category-legend" class="mt-4 space-y-2 text-xs"></div>
+          </div>
+        </section>
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="card" data-collapsible="inv-type" data-chead="2">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Acumulado por tipo</h2><p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Distribuição do patrimônio</p>
+            <div class="relative h-52 w-full flex items-center justify-center"><canvas id="investChart"></canvas></div>
+            <div id="invest-legend" class="mt-4 space-y-1.5 text-xs"></div>
+          </div>
+          <div class="lg:col-span-2 card !p-0 overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Lançamentos recentes</h2><p class="text-xs text-slate-500 dark:text-slate-400">Últimas movimentações registradas</p></div>
+              <button data-onclick="switchTab('payments')" class="btn2">Ver histórico</button>
+            </div>
+            <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><tbody id="recent-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody></table></div>
+          </div>
         </section>
       </div>
 
@@ -259,19 +274,16 @@
           <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Investimentos</span><div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center"><i data-lucide="layers" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="inv-kpi-count">0</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400 truncate" id="inv-kpi-top"></div></div>
         </section>
 
-        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div class="card" data-collapsible="inv-type" data-chead="2">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Acumulado por tipo</h2><p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Distribuição do patrimônio</p>
-            <div class="relative h-52 w-full flex items-center justify-center"><canvas id="investChart"></canvas></div>
-            <div id="invest-legend" class="mt-4 space-y-1.5 text-xs"></div>
-          </div>
-          <div class="lg:col-span-2 card" data-collapsible="inv-new" data-chead="2">
+        <section>
+          
+          <div class="card" data-collapsible="inv-new" data-chead="2">
             <h2 class="text-base font-bold text-slate-900 dark:text-white">Novo investimento</h2><p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Cadastre o ativo e quanto já aplicou. Depois, registre os aportes mês a mês em cada card.</p>
             <form id="fi" autocomplete="off" class="grid grid-cols-2 gap-3">
               <div class="col-span-2 sm:col-span-1"><label class="lbl" for="iN">Ativo</label><input id="iN" class="inp" placeholder="Ex.: Tesouro Selic" required></div>
-              <div class="col-span-2 sm:col-span-1"><label class="lbl" for="iK">Tipo</label><select id="iK" class="inp"><option>Renda fixa</option><option>Ações</option><option>FIIs</option><option>Cripto</option><option>Previdência privada</option><option>Consórcio</option><option>Outros</option></select></div>
-              <div><label class="lbl" for="iA">Valor investido</label><input id="iA" class="inp" inputmode="decimal" placeholder="0,00" required></div>
-              <div><label class="lbl" for="iC">Valor atual (opcional)</label><input id="iC" class="inp" inputmode="decimal" placeholder="0,00"></div>
+              <div class="col-span-2 sm:col-span-1"><label class="lbl" for="iK">Tipo</label><select id="iK" class="inp" data-onchange="invKind()"><option>Renda fixa</option><option>Ações</option><option>FIIs</option><option>Cripto</option><option>Previdência privada</option><option>Consórcio</option><option>Outros</option></select></div>
+              <div id="iA-wrap" class="col-span-2"><label class="lbl" for="iA">Valor investido</label><input id="iA" class="inp" inputmode="decimal" placeholder="0,00" required></div>
+              <div id="cons-box" class="hidden grid grid-cols-2 gap-3 col-span-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 p-4"></div>
+<p class="col-span-2 text-xs text-slate-500 dark:text-slate-400">O valor atual e o rendimento são calculados sozinhos, pela taxa de mercado do tipo e pelo mês de cada aporte.</p>
               <div class="col-span-2"><button type="submit" class="btn">Adicionar investimento</button></div>
             </form>
           </div>
@@ -311,11 +323,9 @@
 
       <!-- ===== DÍVIDAS ===== -->
       <div id="tab-debts" class="tab hidden space-y-6">
-        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-          <div class="bg-navy-900 dark:bg-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 relative overflow-hidden"><div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-rose-500/10 blur-xl"></div><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Saldo devedor total</span><div class="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center"><i data-lucide="file-warning" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold tracking-tight sensitive-value" id="debt-kpi-total">R$ 0,00</div><div class="mt-3 text-xs text-rose-400 font-medium" id="debt-kpi-count"></div></div>
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <div class="bg-navy-900 dark:bg-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 relative overflow-hidden"><div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-rose-500/10 blur-xl"></div><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Saldo total de dívidas em andamento</span><div class="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center"><i data-lucide="file-warning" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold tracking-tight sensitive-value" id="debt-kpi-total">R$ 0,00</div><div class="mt-3 text-xs text-rose-400 font-medium" id="debt-kpi-count"></div></div>
           <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Comprometimento mensal</span><div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center"><i data-lucide="calendar-clock" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="debt-kpi-monthly">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400"><span class="inline-flex font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-md mr-1" id="debt-kpi-income-pct">0% da renda</span>soma das parcelas</div></div>
-          <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Dívidas Serasa</span><div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="shield-alert" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight sensitive-value" id="debt-kpi-serasa">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400"><span id="debt-kpi-serasa-sub">—</span></div></div>
-          <div class="card"><div class="flex items-center justify-between mb-3"><span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Dívidas a terceiros</span><div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div></div><div class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight" id="debt-kpi-terc">R$ 0,00</div><div class="mt-3 text-xs text-slate-500 dark:text-slate-400 truncate" id="debt-kpi-terc-sub">—</div></div>
         </section>
         <section class="card !p-0 overflow-hidden">
           <div class="p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -482,6 +492,19 @@
       <div id="debt-calc" class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 p-3.5 text-sm text-slate-600 dark:text-slate-300">Informe as parcelas e o valor para calcular o saldo devedor.</div>
       <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" id="debt-neg" class="ck"> Dívida do Serasa (negativada)</label>
       <div class="pt-1 flex items-center justify-end gap-2"><button type="button" data-onclick="closeM('debt-modal')" class="btn2">Cancelar</button><button type="submit" id="debt-submit" class="btn">Salvar dívida</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: DADOS DO CONSÓRCIO -->
+<div id="cons-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0"><h3 class="text-base font-bold text-slate-900 dark:text-white">Dados do consórcio</h3><button data-onclick="closeM('cons-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+    <form id="cons-form" class="p-6 space-y-4 overflow-y-auto" autocomplete="off">
+      <input type="hidden" id="cm-id">
+      <div id="cm-fields" class="grid grid-cols-2 gap-3"></div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">As parcelas pagas são contadas pelo valor já aplicado neste consórcio, seguindo os valores das parcelas acima.</p>
+      <div class="pt-1 flex items-center justify-end gap-2"><button type="button" data-onclick="closeM('cons-modal')" class="btn2">Cancelar</button><button type="submit" class="btn">Salvar</button></div>
     </form>
   </div>
 </div>
