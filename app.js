@@ -21,7 +21,7 @@ const dmy=d=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
 const PAL=['#10b981','#3b82f6','#f59e0b','#8b5cf6','#f43f5e','#06b6d4','#84cc16','#ec4899','#94a3b8'];
 
 /* ===== estado ===== */
-let tx=[],fixed=[],invest=[],debts=[],bills=[],goals=[],settings=[],ref=null,chain=Promise.resolve();
+let tx=[],fixed=[],invest=[],debts=[],bills=[],goals=[],settings=[],quadro=[],ref=null,chain=Promise.resolve();
 let tab='overview',ovK=PFX,selK=PFX,selY=Y,popupDone=false,txF='all',txQ='',flash=null;
 const charts={};
 
@@ -83,13 +83,13 @@ function parseMsg(raw){
 const num=v=>parseNum(String(v).replace(/[^\d.,]/g,''));
 
 /* ===== persistência: Supabase (nuvem) + cópia local ===== */
-const BLOCKS=['tx','fixed','bills','invest','debts','goals','settings'];
+const BLOCKS=['tx','fixed','bills','invest','debts','goals','settings','quadro'];
 const CFG=window.APP_CONFIG||{};
 const CLOUD=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&window.supabase);
 let lastData=(()=>{try{return localStorage.getItem('fin.lastData')}catch(e){return null}})(),lastCheck=null,rtChan=null,pollTimer=null,lastErr='',sb=null,revs={},saved={},dirty=new Set(),flushing=false,flushAgain=false,syncState='local',syncTimer=null;
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-function snapshot(){return {tx:tx.slice(),fixed:fixed.slice(),invest:invest.slice(),debts:debts.slice(),bills:bills.slice(),goals:goals.slice(),settings:settings.slice()}}
+function snapshot(){return {tx:tx.slice(),fixed:fixed.slice(),invest:invest.slice(),debts:debts.slice(),bills:bills.slice(),goals:goals.slice(),settings:settings.slice(),quadro:quadro.slice()}}
 const errTxt=e=>e&&typeof e==='object'?[e.code,e.message,e.details,e.hint].filter(Boolean).join(' | '):String(e);
 
 /* ===== junção de alterações feitas em aparelhos diferentes (por item, comparando com a última versão sincronizada) ===== */
@@ -136,7 +136,7 @@ function persist(){
   if(CLOUD&&sb)flush();
 }
 function load(d){
-  tx=d.tx||[];fixed=d.fixed||[];invest=d.invest||[];debts=d.debts||[];bills=d.bills||[];goals=d.goals||[];settings=d.settings||[];
+  tx=d.tx||[];fixed=d.fixed||[];invest=d.invest||[];debts=d.debts||[];bills=d.bills||[];goals=d.goals||[];settings=d.settings||[];quadro=d.quadro||[];
   debts.forEach(d=>{
     d.name=d.name||d.who||'Dívida';d.who=d.name;d.creditor=d.creditor||'';d.type=d.type||'Outros';
     d.rate=+d.rate||0;d.installments=+d.installments||0;d.instPaid=+d.instPaid||0;d.monthly=+d.monthly||0;
@@ -171,7 +171,8 @@ async function flush(){
       if(!navigator.onLine){setSync('off');break}
       setSync('busy');
       for(const b of [...dirty]){
-        const res=await pushBlock(b);
+        let res;
+        try{res=await pushBlock(b)}catch(e){lastErr=errTxt(e);continue}
         if(res==='conflict'){
           // outro aparelho alterou o bloco: junta item por item (o que mudei aqui + o que mudou lá)
           const mine=snapshot()[b];
@@ -296,7 +297,7 @@ function importBackup(file){
   };
   rd.readAsText(file);
 }
-const BNAME={tx:'Lançamentos',fixed:'Gastos fixos',bills:'Contas avulsas e parcelas',invest:'Investimentos',debts:'Dívidas',goals:'Metas',settings:'Configurações (salário)'};
+const BNAME={tx:'Lançamentos',fixed:'Gastos fixos',bills:'Contas avulsas e parcelas',invest:'Investimentos',debts:'Dívidas',goals:'Metas',settings:'Configurações (salário)',quadro:'Quadro'};
 async function openBackup(){
   openM('backup-modal');renderPush();
   document.querySelector('[data-onclick="logout()"]').parentElement.classList.toggle('hidden',!CLOUD);
@@ -344,6 +345,8 @@ function billsFor(k){
   bills.forEach(b=>{if(b.month===k)r.push({src:b,kind:'avulso',name:b.name,amount:b.amount,day:b.day||0,cat:b.cat})});
   return r.sort((a,b)=>(a.day||99)-(b.day||99));
 }
+function billsTotal(k){return billsFor(k).filter(i=>!i.legacy||isPaidK(i.src,k)).reduce((a,i)=>a+i.amount,0)}
+function debtMonthly(){return debts.filter(d=>d.total-d.paid>0).reduce((a,d)=>a+Math.min(d.monthly||0,d.total-d.paid),0)}
 function isPaidK(src,k){const id=src.paid&&src.paid[k];return !!id&&tx.some(t=>t.id===id)}
 function payDate(k,day){
   if(k===PFX||k===addM(PFX,-1))return iso(Y,M,T);
@@ -826,7 +829,7 @@ function themeIcon(){
   $('#theme-btn').innerHTML=`<i data-lucide="${dark?'sun':'moon'}" class="w-4 h-4"></i>`;icons();
 }
 function icons(){try{window.lucide&&lucide.createIcons()}catch(e){}}
-const TITLES={overview:'Visão Geral',metrics:'Métricas',payments:'Pagamentos',investments:'Investimentos',debts:'Dívidas',goals:'Metas',sim:'Simulador'};
+const TITLES={overview:'Visão Geral',metrics:'Métricas',quadro:'Quadro',payments:'Pagamentos',investments:'Investimentos',debts:'Dívidas',goals:'Metas',sim:'Simulador'};
 function switchTab(t){
   tab=t;
   Object.keys(TITLES).forEach(k=>{
@@ -834,7 +837,7 @@ function switchTab(t){
     $('#nav-'+k).className='nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all '+(k===t?'bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/20':'text-slate-400 hover:text-white hover:bg-slate-800/60');
   });
   $('#page-title').textContent=TITLES[t];
-  $('#period-wrap').classList.toggle('md:block',t==='overview'||t==='metrics');
+  $('#period-wrap').classList.toggle('md:block',t==='overview'||t==='metrics'||t==='quadro');
   if(!$('#sidebar').classList.contains('-translate-x-full')&&innerWidth<1024)toggleSidebar();
   render();try{window.scrollTo(0,0)}catch(e){}
 }
@@ -1013,6 +1016,7 @@ function render(){
   renderSide();renderAlerts();
   if(tab==='overview')renderOverview();
   if(tab==='metrics')renderMetrics();
+  if(tab==='quadro')renderQuadro();
   if(tab==='payments'){renderPayments();renderMen();renderFixed();renderHistory()}
   if(tab==='investments')renderInv();
   if(tab==='debts')renderDebts();
@@ -1065,6 +1069,133 @@ function fillPeriod(){
   if(!ops.includes(ovK))ops.push(ovK);
   const sel=$('#period-selector');sel.innerHTML=ops.map(k=>`<option value="${k}">${mfull(k)}</option>`).join('');sel.value=ovK;
 }
+/* ===== Quadro ===== */
+let qT=null;
+function qState(){
+  let o=quadro.find(x=>x.id===ovK);
+  if(!o){
+    const old=lsGet('fin.quadro.'+ovK,null);
+    o=old&&Array.isArray(old.steps)?{id:ovK,start:old.start==null?null:old.start,steps:old.steps}:{id:ovK,start:null,steps:[]};
+    if(old){quadro.push(o);try{localStorage.removeItem('fin.quadro.'+ovK)}catch(e){}persist()}
+  }
+  return o;
+}
+function qSave(q,soft){
+  if(!quadro.includes(q)){if(!q.steps.length&&q.start==null)return;quadro.push(q)}
+  if(soft){clearTimeout(qT);qT=setTimeout(persist,500)}else persist();
+}
+function qItems(){
+  const k=ovK,r=[];
+  billsFor(k).filter(i=>!i.legacy||isPaidK(i.src,k)).forEach(i=>r.push({key:i.kind+':'+i.src.id,n:i.name,v:i.amount,t:i.kind==='fixo'?'Conta fixa':'Conta avulsa'}));
+  debts.filter(d=>d.total-d.paid>0).forEach(d=>{const v=Math.min(d.monthly||0,d.total-d.paid);if(v>0)r.push({key:'div:'+d.id,n:d.name,v,t:'Dívida'})});
+  invest.filter(x=>x.auto>0).forEach(x=>r.push({key:'apo:'+x.id,n:'Aporte '+x.name,v:x.auto,t:'Aporte'}));
+  return r;
+}
+function qStart(){
+  const q=qState(),inc=stats(ovK).inc,sal=salCfg();
+  if(q.start!=null)return {v:q.start,l:'Valor inicial (editado)'};
+  if(inc>0)return {v:inc,l:'Entradas do mês'};
+  return {v:sal&&sal.amount>0?sal.amount:0,l:sal&&sal.amount>0?'Salário configurado':'Valor inicial'};
+}
+function qCalc(){
+  const q=qState(),items=qItems(),st=qStart(),rows=[];let run=st.v;
+  q.steps.forEach(s=>{
+    let r;
+    if(s.free)r={id:s.id,free:true,n:s.n||'',v:Math.abs(s.v||0),sign:s.sign>0?1:-1,t:'Avulso'};
+    else{const it=items.find(x=>x.key===s.key);if(!it)return;r={id:s.id,free:false,n:it.n,v:it.v,sign:-1,t:it.t}}
+    run=Math.round((run+r.sign*r.v)*100)/100;r.run=run;rows.push(r);
+  });
+  return {st,rows,run,items};
+}
+const Q_TAG={'Dívida':'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300','Aporte':'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300','Avulso':'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-200'};
+const qTag=t=>`<span class="inline-block mt-1 text-[11px] px-1.5 py-0.5 rounded-md ${Q_TAG[t]||'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'}">${esc(t)}</span>`;
+const qConn='<div class="self-center flex flex-col items-center h-5 text-slate-400"><span class="flex-1 w-px bg-slate-300 dark:bg-slate-600"></span><span class="text-[10px] leading-none" aria-hidden="true">▼</span></div>';
+const qNode='rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2';
+function renderQuadro(){
+  fillPeriod();
+  const c=qCalc(),st=c.st;
+  let h=`<div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-2"><span>Folha de ${esc(mfull(ovK))}</span></div>`;
+  h+=`<div class="${qNode}"><div class="flex items-center justify-between gap-2"><span class="text-xs text-slate-500 dark:text-slate-400">${esc(st.l)}</span><button type="button" data-act="q-start" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">editar</button></div><div class="text-lg font-bold text-slate-900 dark:text-white sensitive-value">${brl(st.v)}</div></div>`;
+  c.rows.forEach(r=>{
+    h+=qConn;
+    if(r.free){
+      h+=`<div class="${qNode}"><div class="flex items-center gap-1.5"><input class="inp !py-1 !text-xs min-w-0 flex-1" placeholder="Valor avulso" value="${esc(r.n)}" data-oninput="qFree('${r.id}','n',this.value)" aria-label="Nome do valor avulso"><button type="button" data-act="q-del" data-id="${r.id}" class="text-slate-400 hover:text-rose-500 px-1 text-base leading-none" aria-label="Remover valor avulso">×</button></div><div class="flex items-center gap-1.5 mt-1.5"><button type="button" data-act="q-sign" data-id="${r.id}" class="btn2 !py-1 !px-2.5 !text-sm shrink-0" aria-label="Alternar entre somar e subtrair">${r.sign>0?'+':'−'}</button><input class="inp !py-1 !text-xs min-w-0 flex-1" inputmode="decimal" placeholder="0,00" value="${r.v?String(r.v).replace('.',','):''}" data-oninput="qFree('${r.id}','v',this.value)" aria-label="Valor avulso"></div><p class="text-xs text-slate-500 dark:text-slate-400 mt-1 text-right sensitive-value" data-qres="${r.id}">= ${brl(r.run)}</p></div>`;
+    }else{
+      h+=`<div class="${qNode}"><div class="flex items-start justify-between gap-2 text-sm"><span class="min-w-0 break-words text-slate-900 dark:text-white">${esc(r.n)}</span><button type="button" data-act="q-del" data-id="${r.id}" class="text-slate-400 hover:text-rose-500 px-1 text-base leading-none shrink-0" aria-label="Remover ${esc(r.n)}">×</button></div><div class="flex flex-wrap items-center justify-between gap-x-2 mt-0.5 text-xs"><span class="font-semibold whitespace-nowrap text-slate-900 dark:text-white sensitive-value">− ${brl(r.v)}</span><span class="whitespace-nowrap text-slate-500 dark:text-slate-400 sensitive-value" data-qres="${r.id}">= ${brl(r.run)}</span></div></div>`;
+    }
+  });
+  h+=qConn+`<div class="rounded-lg border border-dashed border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-900 px-3 py-2.5 text-center text-xs text-slate-500 dark:text-slate-400">${c.rows.length?'Solte o próximo item aqui':'Solte um item aqui'}</div>`;
+  h+=qConn+`<div class="rounded-lg border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2.5"><div class="text-xs text-slate-500 dark:text-slate-400">Sobra do mês</div><div id="q-final" class="text-xl font-bold sensitive-value ${c.run<0?'text-rose-600 dark:text-rose-400':'text-emerald-600 dark:text-emerald-400'}">${brl(c.run)}</div></div>`;
+  $('#q-sheet').innerHTML=h;
+  const used=new Set(qState().steps.filter(s=>!s.free).map(s=>s.key)),left=c.items.filter(i=>!used.has(i.key));
+  const card='q-mc touch-none cursor-grab select-none rounded-lg border px-2.5 py-2';
+  $('#q-tray').innerHTML=`<p class="text-xs text-slate-500 dark:text-slate-400 mb-1">Contas e dívidas do mês</p>`
+    +`<div class="${card} border-dashed border-slate-400 dark:border-slate-500 bg-white dark:bg-slate-800" role="button" tabindex="0" data-key="free"><b class="block text-sm font-medium text-slate-900 dark:text-white">Valor avulso</b><small class="text-xs text-slate-500 dark:text-slate-400">Somar ou subtrair</small><br>${qTag('Avulso')}</div>`
+    +left.map(i=>`<div class="${card} border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60" role="button" tabindex="0" data-key="${esc(i.key)}"><b class="block text-sm font-medium text-slate-900 dark:text-white truncate">${esc(i.n)}</b><small class="text-xs text-slate-500 dark:text-slate-400 sensitive-value">${brl(i.v)}</small><br>${qTag(i.t)}</div>`).join('')
+    +(left.length?'':'<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Todos os itens estão na folha.</p>');
+  icons();
+}
+function qTotals(){
+  const c=qCalc();
+  c.rows.forEach(r=>{const e=document.querySelector('[data-qres="'+r.id+'"]');if(e)e.textContent='= '+brl(r.run)});
+  const f=$('#q-final');if(f){f.textContent=brl(c.run);f.classList.toggle('text-rose-600',c.run<0);f.classList.toggle('dark:text-rose-400',c.run<0);f.classList.toggle('text-emerald-600',c.run>=0);f.classList.toggle('dark:text-emerald-400',c.run>=0)}
+}
+function qFree(id,f,v){
+  const s=qState().steps.find(x=>x.id===id);if(!s)return;
+  if(f==='n')s.n=v;else s.v=Math.abs(num(v||'0')||0);
+  qSave(qState(),true);qTotals();
+}
+function qAdd(key){
+  const q=qState(),s=key==='free'?{id:uid(),free:true,n:'',v:0,sign:-1}:{id:uid(),key};
+  if(key!=='free'&&q.steps.some(x=>x.key===key))return;
+  q.steps.push(s);qSave(q);renderQuadro();
+  if(key==='free'){const i=document.querySelector('#q-sheet [data-oninput*="\''+s.id+'\',\'n\'"]');if(i)try{i.focus()}catch(e){}}
+}
+function qAct(a,b){
+  const q=qState(),id=b.dataset.id;
+  if(a==='q-del'){q.steps=q.steps.filter(s=>s.id!==id);qSave(q);renderQuadro()}
+  else if(a==='q-sign'){const s=q.steps.find(x=>x.id===id);if(s){s.sign=s.sign>0?-1:1;qSave(q);renderQuadro()}}
+  else if(a==='q-clear'){q.steps=[];q.start=null;qSave(q);renderQuadro()}
+  else if(a==='q-start'){
+    const v=prompt('Valor inicial da folha, em R$. Deixe vazio para voltar ao automático.',q.start!=null?String(q.start).replace('.',','):'');
+    if(v===null)return;
+    q.start=v.trim()?Math.max(0,num(v)||0):null;qSave(q);renderQuadro();
+  }
+}
+(function(){
+  const tray=document.getElementById('q-tray'),wrap=document.getElementById('q-wrap'),sheet=document.getElementById('q-sheet');
+  if(!tray)return;
+  let drag=null;
+  const inside=(e,r)=>e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom;
+  tray.addEventListener('pointerdown',e=>{
+    const c=e.target.closest('.q-mc');if(!c)return;
+    drag={key:c.dataset.key,x:e.clientX,y:e.clientY,g:null,el:c};
+    try{c.setPointerCapture(e.pointerId)}catch(x){}
+  });
+  tray.addEventListener('keydown',e=>{const c=e.target.closest('.q-mc');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();qAdd(c.dataset.key)}});
+  tray.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    if(!drag.g&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6){
+      const g=drag.el.cloneNode(true);g.removeAttribute('role');g.removeAttribute('tabindex');
+      g.classList.add('absolute','z-20','pointer-events-none','opacity-90','shadow-lg','!bg-white','dark:!bg-slate-800');g.style.width='9.5rem';
+      wrap.appendChild(g);drag.g=g;
+    }
+    if(drag.g){
+      const r=wrap.getBoundingClientRect();
+      drag.g.style.left=(e.clientX-r.left-70)+'px';drag.g.style.top=(e.clientY-r.top-24)+'px';
+      sheet.classList.toggle('ring-2',inside(e,sheet.getBoundingClientRect()));sheet.classList.toggle('ring-emerald-500',inside(e,sheet.getBoundingClientRect()));
+    }
+  });
+  const stop=()=>{if(drag&&drag.g)drag.g.remove();sheet.classList.remove('ring-2','ring-emerald-500');drag=null};
+  tray.addEventListener('pointerup',e=>{
+    if(!drag)return;
+    const key=drag.key,moved=!!drag.g,ok=inside(e,sheet.getBoundingClientRect());
+    stop();
+    if(!moved||ok)qAdd(key);
+  });
+  tray.addEventListener('pointercancel',stop);
+})();
+
 /* ===== Métricas ===== */
 function renderMetrics(){
   fillPeriod();
@@ -1101,7 +1232,9 @@ function renderOverview(){
   };
   renderSalaryNote();
   $('#kpi-income').textContent=brl(s.inc);$('#kpi-income-delta').innerHTML=delta(s.inc,p.inc,true);
-  $('#kpi-expense').textContent=brl(s.out);$('#kpi-expense-delta').innerHTML=delta(s.out,p.out,false);
+  const bt=billsTotal(ovK),dm=debtMonthly(),eo=bt+dm,ep=billsTotal(addM(ovK,-1))+dm;
+  $('#kpi-expense').textContent=brl(eo);$('#kpi-expense-delta').innerHTML=delta(eo,ep,false);
+  $('#kpi-expense-sub').textContent=`Contas a pagar ${brl(bt)} + dívidas ${brl(dm)}`;
   const C=tc();
 
   // contas a pagar
@@ -1474,7 +1607,7 @@ function renderDebts(){
   const open=debts.filter(d=>d.total-d.paid>0);
   $('#debt-kpi-total').textContent=brl(rest);
   $('#debt-kpi-count').textContent=open.length?`${open.length} dívida${open.length>1?'s':''} em aberto`:'Nenhuma dívida em aberto';
-  const mo=open.reduce((a,d)=>a+Math.min(d.monthly,d.total-d.paid),0);
+  const mo=debtMonthly();
   const ib=stats(PFX).inc||stats(addM(PFX,-1)).inc;
   $('#debt-kpi-monthly').textContent=brl(mo);
   $('#debt-kpi-income-pct').textContent=(ib?Math.round(mo/ib*100):0)+'% da renda';
@@ -1547,6 +1680,7 @@ document.addEventListener('click',e=>{
   if(a==='chat-chip')return chatChip(+id);
   if(a==='proj-set')return projSet(+id);
   if(a==='goto-month')return setSel(id)||switchTab('payments');
+  if(a.startsWith('q-'))return qAct(a,b);
   if(a.startsWith('inv-'))return invAct(a,b);
   if(a==='tx-del')return delTx(id);
   if(a==='bill-del'){bills=bills.filter(x=>x.id!==id);persist();return render()}
